@@ -13,16 +13,16 @@
   <meta name="claude:search" content="Demostración de la app móvil de terreno de Climatres para técnicos de climatización. Se ingresa con una cuenta de ejemplo y se recorren checklists por código de equipo, la Carta Gantt preventiva del mes, el historial de informes con filtros y PDF, y las órdenes de trabajo. Interfaz de teléfono clara con barra superior azul marino y navegación inferior.">
 
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon-192.png">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
   <!-- Todo local: funciona sin conexión una vez instalada (ver sw.js) -->
-  <link rel="stylesheet" href="vendor/c3.css">
-  <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="c3.css">
+  <link rel="stylesheet" href="all.min.css">
   <script src="config.js"></script>
-  <script src="vendor/html5-qrcode.min.js" defer></script>
-  <script src="vendor/jspdf.umd.min.js" defer></script>
-  <script src="vendor/jspdf.plugin.autotable.min.js" defer></script>
+  <script src="html5-qrcode.min.js" defer></script>
+  <script src="jspdf.umd.min.js" defer></script>
+  <script src="jspdf.plugin.autotable.min.js" defer></script>
 </head>
 <body class="min-h-full bg-c3-bg text-c3-text font-sans antialiased">
 
@@ -32,7 +32,7 @@
   <div id="screen-login" class="min-h-screen flex flex-col">
     <div class="bg-c3-nav text-white px-6 pb-16 safe-top-lg">
       <div class="max-w-md mx-auto text-center">
-        <h1 class="m-0"><img src="icons/logo-climatres-blanco.png" alt="Climatres" class="h-8 w-auto mx-auto"></h1>
+        <h1 class="m-0"><img src="logo-climatres-blanco.png" alt="Climatres" class="h-8 w-auto mx-auto"></h1>
         <p class="mt-3 text-base font-semibold">App de terreno</p>
         <p class="mt-1 text-sm text-c3-disabled">Checklists, QR y órdenes de trabajo</p>
       </div>
@@ -89,7 +89,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-3 min-w-0">
             <div class="min-w-0 flex flex-col gap-1">
-              <img src="icons/logo-climatres-blanco.png" alt="Climatres" class="h-3.5 w-auto self-start">
+              <img src="logo-climatres-blanco.png" alt="Climatres" class="h-3.5 w-auto self-start">
               <h2 id="header-tech-name" class="text-[15px] font-semibold truncate">Técnico</h2>
               <div class="flex items-center gap-1.5 text-xs text-c3-disabled">
                 <span id="network-status-pill" class="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"><span class="w-2 h-2 rounded-full bg-c3-ok"></span>En línea</span>
@@ -2041,7 +2041,7 @@
     async function cargarLogo() {
       if (logoDataUrl) return logoDataUrl;
       try {
-        const blob = await (await fetch('icons/logo-climatres-blanco.png')).blob();
+        const blob = await (await fetch('logo-climatres-blanco.png')).blob();
         logoDataUrl = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
       } catch (e) { logoDataUrl = ''; }
       return logoDataUrl;
