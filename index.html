@@ -1,0 +1,2296 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-c3-bg">
+<head>
+  <meta charset="UTF-8">
+  <!-- Zoom permitido (accesibilidad). Los inputs usan 16 px para que iOS no haga zoom automático al enfocarlos. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#050A30">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="C3 DEMO">
+  <title>App C3 Terreno (demostración)</title>
+  <meta name="claude:search" content="Demostración de la app móvil de terreno de Climatres para técnicos de climatización. Se ingresa con una cuenta de ejemplo y se recorren checklists por código de equipo, la Carta Gantt preventiva del mes, el historial de informes con filtros y PDF, y las órdenes de trabajo. Interfaz de teléfono clara con barra superior azul marino y navegación inferior.">
+
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+  <!-- Todo local: funciona sin conexión una vez instalada (ver sw.js) -->
+  <link rel="stylesheet" href="vendor/c3.css">
+  <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+  <script src="config.js"></script>
+  <script src="vendor/html5-qrcode.min.js" defer></script>
+  <script src="vendor/jspdf.umd.min.js" defer></script>
+  <script src="vendor/jspdf.plugin.autotable.min.js" defer></script>
+</head>
+<body class="min-h-full bg-c3-bg text-c3-text font-sans antialiased">
+
+  <!-- ===================================================================== -->
+  <!-- PANTALLA 0: LOGIN DE TÉCNICO EN TERRENO                               -->
+  <!-- ===================================================================== -->
+  <div id="screen-login" class="min-h-screen flex flex-col">
+    <div class="bg-c3-nav text-white px-6 pb-16 safe-top-lg">
+      <div class="max-w-md mx-auto text-center">
+        <h1 class="m-0"><img src="icons/logo-climatres-blanco.png" alt="Climatres" class="h-8 w-auto mx-auto"></h1>
+        <p class="mt-3 text-base font-semibold">App de terreno</p>
+        <p class="mt-1 text-sm text-c3-disabled">Checklists, QR y órdenes de trabajo</p>
+      </div>
+    </div>
+
+    <div class="flex-1 px-5 -mt-10 pb-8">
+      <div class="max-w-md mx-auto bg-white border border-c3-border rounded-xl p-5 space-y-4">
+        <form onsubmit="handleMobileLogin(event)" class="space-y-4" autocomplete="on">
+          <div>
+            <label for="login-email" class="block text-xs font-medium text-c3-text2 mb-1.5">Correo institucional</label>
+            <input type="email" id="login-email" required autocomplete="username" inputmode="email" placeholder="nombre@climatres.cl" class="w-full h-12 px-3.5 bg-white border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+          </div>
+
+          <div>
+            <label for="login-pass" class="block text-xs font-medium text-c3-text2 mb-1.5">Contraseña</label>
+            <input type="password" id="login-pass" required autocomplete="current-password" placeholder="••••••••" class="w-full h-12 px-3.5 bg-white border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+          </div>
+
+          <p id="login-error" class="hidden px-3.5 py-3 rounded-xl border border-c3-border bg-c3-bg text-sm text-c3-text"></p>
+
+          <button type="submit" id="btn-login-submit" class="w-full h-12 bg-c3-action active:bg-c3-pressed text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 disabled:bg-[#E9EEF4] disabled:text-[#8A94A8]">
+            <i class="fa-solid fa-right-to-bracket"></i>Ingresar
+          </button>
+        </form>
+
+        <p id="login-mode-hint" class="text-xs text-c3-text2 text-center leading-relaxed"></p>
+
+        <details id="login-server-box" class="text-sm">
+          <summary class="text-xs font-bold text-c3-action cursor-pointer text-center min-h-11 flex items-center justify-center">Configurar servidor</summary>
+          <div class="pt-2 space-y-2">
+            <label for="login-gas-url" class="block text-xs font-medium text-c3-text2">URL de la plataforma C3 (Apps Script)</label>
+            <input type="url" id="login-gas-url" placeholder="https://script.google.com/macros/s/…/exec" class="w-full h-12 px-3.5 bg-white border border-c3-border rounded-xl text-base font-mono text-c3-text placeholder:font-sans placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+            <button type="button" onclick="saveGasUrlFromLogin()" class="w-full h-11 border-[1.5px] border-c3-action text-c3-action bg-white font-bold text-sm rounded-xl">Guardar dirección</button>
+          </div>
+        </details>
+
+        <div class="pt-3 border-t border-c3-border text-center">
+          <button type="button" onclick="openInstallGuideModal()" class="text-sm font-bold text-c3-action min-h-11">
+            <i class="fa-solid fa-download mr-1.5"></i>Cómo instalar la app en el teléfono
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- CONTENEDOR PRINCIPAL DE LA APP MÓVIL (AUTENTICADO)                    -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen max-w-lg mx-auto flex flex-col">
+
+    <!-- BARRA SUPERIOR: único elemento navy de la app -->
+    <div class="sticky top-0 z-30">
+      <header class="bg-c3-nav text-white px-4 pb-3 safe-top">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="min-w-0 flex flex-col gap-1">
+              <img src="icons/logo-climatres-blanco.png" alt="Climatres" class="h-3.5 w-auto self-start">
+              <h2 id="header-tech-name" class="text-[15px] font-semibold truncate">Técnico</h2>
+              <div class="flex items-center gap-1.5 text-xs text-c3-disabled">
+                <span id="network-status-pill" class="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"><span class="w-2 h-2 rounded-full bg-c3-ok"></span>En línea</span>
+                <span aria-hidden="true">·</span>
+                <span id="api-mode-pill" class="truncate">Modo local</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="syncAllPendingWithServer()" id="btn-top-sync" class="h-10 px-3 bg-white/10 border border-white/20 rounded-xl text-xs font-semibold flex items-center gap-1.5" title="Sincronizar con Google Drive">
+              <i id="sync-spin-icon" class="fa-solid fa-rotate"></i>
+              <span id="top-outbox-badge" class="whitespace-nowrap">Sincronizar</span>
+            </button>
+            <button onclick="openInstallGuideModal()" class="w-10 h-10 bg-white/10 border border-white/20 rounded-xl text-sm flex items-center justify-center" title="Instalar app" aria-label="Instalar app">
+              <i class="fa-solid fa-mobile-screen"></i>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Progreso de sincronización (franja clara bajo la barra) -->
+      <div id="sync-progress-wrapper" class="hidden bg-white border-b border-c3-border px-4 py-2.5 space-y-1.5">
+        <div class="flex justify-between text-xs">
+          <span id="sync-progress-label" class="text-c3-text2">Sincronizando…</span>
+          <span id="sync-progress-pct" class="font-semibold text-c3-text tabular-nums">0%</span>
+        </div>
+        <div class="w-full h-1.5 bg-c3-soft rounded-full overflow-hidden">
+          <div id="sync-progress-bar" class="h-full bg-c3-action rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ÁREA DE CONTENIDO PRINCIPAL -->
+    <main class="flex-1 px-4 py-4 safe-pb space-y-4">
+
+      <!-- =================================================================== -->
+      <!-- VISTA 1: INICIO                                                     -->
+      <!-- =================================================================== -->
+      <section id="tab-view-inicio" class="space-y-3">
+
+        <!-- Informes devueltos desde Visado -->
+        <div id="home-rejected-card" class="hidden bg-white border border-c3-border rounded-xl p-4 space-y-3">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-full bg-c3-errbg text-c3-errfg flex items-center justify-center shrink-0"><i class="fa-solid fa-rotate-left"></i></div>
+            <div class="min-w-0">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-c3-errbg text-c3-errfg text-[11px] font-bold">Devuelto</span>
+              <p class="mt-1 text-[15px] font-semibold"><span id="home-rejected-count">0</span> informe(s) devuelto(s) desde visado</p>
+              <p class="text-[13px] text-c3-text2 leading-snug">Un supervisor pidió correcciones antes de aprobarlo.</p>
+            </div>
+          </div>
+          <button onclick="switchMobileTab('historial')" class="w-full h-12 bg-c3-action active:bg-c3-pressed text-white font-bold text-sm rounded-xl">Revisar y corregir</button>
+        </div>
+
+        <!-- Bandeja sin subir -->
+        <div id="home-offline-queue-card" class="hidden bg-white border border-c3-border rounded-xl p-4 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-c3-warnbg text-c3-warnfg flex items-center justify-center shrink-0"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-semibold"><span id="home-outbox-count">0</span> registro(s) sin subir</p>
+            <p class="text-[13px] text-c3-text2 leading-snug">Guardados y cifrados en el teléfono. Se suben al recuperar señal.</p>
+          </div>
+          <button onclick="syncAllPendingWithServer()" class="h-11 px-3.5 border-[1.5px] border-c3-action text-c3-action bg-white font-bold text-sm rounded-xl shrink-0">Subir</button>
+        </div>
+
+        <div class="pt-1">
+          <p class="text-xs font-medium text-c3-text2">Operación en terreno</p>
+          <h3 class="text-lg font-bold">¿Qué deseas hacer?</h3>
+        </div>
+
+        <!-- OPCIÓN 1: QR -->
+        <button type="button" onclick="startChecklistFlow('qr')" class="w-full text-left p-4 bg-white border border-c3-border rounded-xl flex items-center gap-3.5 active:bg-c3-bg">
+          <div class="w-12 h-12 rounded-xl bg-c3-soft text-c3-action flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-qrcode"></i></div>
+          <div class="flex-1 min-w-0">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-c3-soft text-c3-action text-[11px] font-bold">Recomendado</span>
+            <h4 class="mt-1 text-[15px] font-semibold leading-tight">Escanear QR o código de equipo</h4>
+            <p class="mt-0.5 text-[13px] text-c3-text2 leading-snug">Lee la etiqueta Climatres, completa el Área 1 y muestra los checklists asignados.</p>
+          </div>
+          <i class="fa-solid fa-chevron-right text-c3-text2"></i>
+        </button>
+
+        <!-- OPCIÓN 2: CLIENTE EXPRESS -->
+        <button type="button" onclick="startChecklistFlow('express')" class="w-full text-left p-4 bg-white border border-c3-border rounded-xl flex items-center gap-3.5 active:bg-c3-bg">
+          <div class="w-12 h-12 rounded-xl bg-c3-soft text-c3-action flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-bolt"></i></div>
+          <div class="flex-1 min-w-0">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-c3-bg border border-c3-border text-c3-text2 text-[11px] font-bold">Eventual · sin QR</span>
+            <h4 class="mt-1 text-[15px] font-semibold leading-tight">Cliente Express</h4>
+            <p class="mt-0.5 text-[13px] text-c3-text2 leading-snug">Ingreso manual de cliente, dirección y equipo, con todas las plantillas activas.</p>
+          </div>
+          <i class="fa-solid fa-chevron-right text-c3-text2"></i>
+        </button>
+
+        <!-- OPCIÓN: PREVENTIVOS DEL MES -->
+        <button type="button" onclick="switchMobileTab('preventivo')" class="w-full text-left p-4 bg-white border border-c3-border rounded-xl flex items-center gap-3.5 active:bg-c3-bg">
+          <div class="w-12 h-12 rounded-xl bg-c3-soft text-c3-action flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-calendar-check"></i></div>
+          <div class="flex-1 min-w-0">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-c3-soft text-c3-action text-[11px] font-bold"><span id="home-prev-count">0</span>&nbsp;por hacer este mes</span>
+            <h4 class="mt-1 text-[15px] font-semibold leading-tight">Mantenimiento preventivo</h4>
+            <p class="mt-0.5 text-[13px] text-c3-text2 leading-snug">Equipos programados en la Carta Gantt y quién ya hizo cada uno.</p>
+          </div>
+          <i class="fa-solid fa-chevron-right text-c3-text2"></i>
+        </button>
+
+        <!-- OPCIÓN 3: ÓRDENES -->
+        <button type="button" onclick="switchMobileTab('ordenes')" class="w-full text-left p-4 bg-white border border-c3-border rounded-xl flex items-center gap-3.5 active:bg-c3-bg">
+          <div class="w-12 h-12 rounded-xl bg-c3-soft text-c3-action flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-screwdriver-wrench"></i></div>
+          <div class="flex-1 min-w-0">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-c3-warnbg text-c3-warnfg text-[11px] font-bold"><span id="home-open-orders-count">0</span>&nbsp;pendiente(s)</span>
+            <h4 class="mt-1 text-[15px] font-semibold leading-tight">Órdenes correctivas y emergencias</h4>
+            <p class="mt-0.5 text-[13px] text-c3-text2 leading-snug">Trabajos puntuales asignados desde la Carta Gantt. Ciérralos al terminar.</p>
+          </div>
+          <i class="fa-solid fa-chevron-right text-c3-text2"></i>
+        </button>
+
+        <!-- Catálogo offline -->
+        <div class="px-4 py-3 bg-white border border-c3-border rounded-xl flex items-center justify-between gap-3 text-[13px] text-c3-text2">
+          <span class="flex flex-col"><span><i class="fa-solid fa-database mr-1.5"></i>Catálogo: <strong id="home-catalog-stats" class="text-c3-text font-semibold">—</strong></span><span id="home-last-sync" class="text-xs"></span></span>
+          <button onclick="downloadCatalogFromServer()" class="text-c3-action font-bold text-sm min-h-11">Actualizar</button>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VISTA 2: EJECUCIÓN DE CHECKLIST                                     -->
+      <!-- =================================================================== -->
+      <section id="tab-view-checklist" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <button type="button" onclick="cancelChecklistForm()" class="min-h-11 pr-3 text-sm font-bold text-c3-action flex items-center gap-2">
+            <i class="fa-solid fa-chevron-left"></i>Volver
+          </button>
+          <span id="form-mode-pill" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-c3-soft text-c3-action text-[11px] font-bold">Modo QR</span>
+        </div>
+
+        <form id="checklist-form" onsubmit="handleChecklistSubmit(event)" class="space-y-3" novalidate>
+          <input type="hidden" id="chk-mode" value="qr">
+          <input type="hidden" id="chk-editing-id" value="">
+
+          <!-- Corrección solicitada por Visado -->
+          <div id="form-rejection-banner" class="hidden bg-white border border-c3-border rounded-xl p-4 space-y-1.5">
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-c3-errbg text-c3-errfg text-[11px] font-bold"><i class="fa-solid fa-rotate-left"></i>Corrección solicitada</span>
+            <p id="form-rejection-reason" class="text-sm text-c3-text"></p>
+          </div>
+
+          <!-- Plantilla actualizada en la plataforma mientras se respondía -->
+          <div id="form-template-banner" class="hidden bg-white border border-c3-border rounded-xl p-4 space-y-2.5">
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-c3-soft text-c3-action text-[11px] font-bold"><i class="fa-solid fa-rotate"></i>Plantilla actualizada</span>
+            <p id="form-template-banner-text" class="text-sm text-c3-text"></p>
+            <button type="button" id="form-template-banner-btn" onclick="reloadQuestionsKeepingAnswers()" class="w-full h-11 border-[1.5px] border-c3-action text-c3-action bg-white font-bold text-sm rounded-xl">Cargar la versión nueva</button>
+          </div>
+
+          <!-- IDENTIFICACIÓN DEL EQUIPO -->
+          <div id="form-qr-scanner-card" class="bg-white border border-c3-border rounded-xl p-4 space-y-3">
+            <h3 class="text-base font-bold">Identificación del equipo</h3>
+
+            <button type="button" id="btn-toggle-camera" onclick="toggleCameraQRScanner()" class="w-full h-12 border-[1.5px] border-c3-action text-c3-action bg-white font-bold text-sm rounded-xl flex items-center justify-center gap-2">
+              <i class="fa-solid fa-camera"></i><span id="btn-camera-label">Escanear QR con la cámara</span>
+            </button>
+
+            <div id="camera-scanner-wrapper" class="hidden space-y-2">
+              <div id="qr-reader" class="w-full"></div>
+              <button type="button" onclick="stopCameraQRScanner()" class="w-full h-11 border border-c3-border bg-white text-c3-text font-semibold text-sm rounded-xl">Cerrar cámara</button>
+            </div>
+
+            <div>
+              <label for="input-qr-code" class="block text-xs font-medium text-c3-text2 mb-1.5">Código del equipo</label>
+              <div class="relative">
+                <i class="fa-solid fa-barcode absolute left-3.5 top-1/2 -translate-y-1/2 text-c3-text2 text-sm"></i>
+                <input type="text" id="input-qr-code" oninput="onManualCodeTyped(this.value)" autocomplete="off" autocapitalize="characters" placeholder="Ej: 2026-1297" class="w-full h-12 pl-10 pr-3.5 bg-white border border-c3-border rounded-xl text-base font-mono text-c3-text uppercase placeholder:normal-case placeholder:font-sans placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+              </div>
+            </div>
+            <div>
+              <label for="select-equipment" class="block text-xs font-medium text-c3-text2 mb-1.5">O elige de la lista</label>
+              <select id="select-equipment" onchange="onEquipmentSelected(this.value)" class="w-full h-12 px-3 bg-white border border-c3-border rounded-xl text-base text-c3-text focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action"></select>
+            </div>
+          </div>
+
+          <!-- ÁREA 1 | ANTECEDENTES GENERALES -->
+          <div class="bg-white border border-c3-border rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-base font-bold">Área 1 · Antecedentes generales</h3>
+              <span id="area1-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-c3-bg border border-c3-border text-c3-text2 text-[11px] font-bold whitespace-nowrap">Autocompletado</span>
+            </div>
+
+            <div id="area1-auto-box" class="grid grid-cols-2 gap-x-3 gap-y-2.5 bg-c3-bg p-3.5 rounded-xl text-sm">
+              <div><span class="text-xs text-c3-text2 block">Fecha</span><strong id="a1-fecha" class="font-semibold">-</strong></div>
+              <div><span class="text-xs text-c3-text2 block">RUT cliente</span><strong id="a1-rut" class="font-semibold">-</strong></div>
+              <div class="col-span-2"><span class="text-xs text-c3-text2 block">Cliente</span><strong id="a1-cliente" class="font-semibold">-</strong></div>
+              <div class="col-span-2"><span class="text-xs text-c3-text2 block">Dirección</span><strong id="a1-direccion" class="font-semibold">-</strong></div>
+              <div><span class="text-xs text-c3-text2 block">Activo</span><strong id="a1-activo" class="font-semibold">-</strong></div>
+              <div><span class="text-xs text-c3-text2 block">Ubicación / zona</span><strong id="a1-ubicacion" class="font-semibold">-</strong></div>
+              <div><span class="text-xs text-c3-text2 block">Equipo</span><strong id="a1-equipo" class="font-semibold">-</strong></div>
+              <div><span class="text-xs text-c3-text2 block">Técnico</span><strong id="a1-tecnico" class="font-semibold">-</strong></div>
+            </div>
+
+            <!-- Cliente Express -->
+            <div id="area1-express-box" class="hidden space-y-3">
+              <div>
+                <label for="exp-razon" class="block text-xs font-medium text-c3-text2 mb-1.5">Razón social del cliente *</label>
+                <input type="text" id="exp-razon" placeholder="Ej: Clínica Santa María" class="w-full h-12 px-3.5 bg-white border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+              </div>
+              <div>
+                <label for="exp-direccion" class="block text-xs font-medium text-c3-text2 mb-1.5">Dirección *</label>
+                <input type="text" id="exp-direccion" placeholder="Ej: Av. Apoquindo 4820" class="w-full h-12 px-3.5 bg-white border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="exp-ubicacion" class="block text-xs font-medium text-c3-text2 mb-1.5">Ubicación / piso *</label>
+                  <input type="text" id="exp-ubicacion" placeholder="Ej: Azotea" class="w-full h-12 px-3.5 bg-white border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+                </div>
+                <div>
+                  <label for="exp-tipo" class="block text-xs font-medium text-c3-text2 mb-1.5">Tipo de equipo *</label>
+                  <input type="text" id="exp-tipo" placeholder="Ej: Split muro" class="w-full h-12 px-3.5 bg-white border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="exp-cantidad" class="block text-xs font-medium text-c3-text2 mb-1.5">Cantidad de equipos *</label>
+                  <input type="number" id="exp-cantidad" min="1" value="1" inputmode="numeric" class="w-full h-12 px-3.5 bg-white border border-c3-border rounded-xl text-base text-c3-text focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+                </div>
+                <div>
+                  <label for="exp-tecnico" class="block text-xs font-medium text-c3-text2 mb-1.5">Técnico responsable</label>
+                  <input type="text" id="exp-tecnico" readonly class="w-full h-12 px-3.5 bg-c3-bg border border-c3-border rounded-xl text-base text-c3-text2">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PLANTILLA -->
+          <div class="bg-white border border-c3-border rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="select-template" class="text-base font-bold">Plantilla de checklist *</label>
+              <span id="tpl-scope-label" class="text-xs text-c3-text2">Asignadas al equipo</span>
+            </div>
+            <select id="select-template" onchange="renderArea2DynamicQuestions()" class="w-full h-12 px-3 bg-white border border-c3-border rounded-xl text-base text-c3-text focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action"></select>
+          </div>
+
+          <!-- ÁREA 2 | DETALLE DEL TRABAJO -->
+          <div class="bg-white border border-c3-border rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-base font-bold">Área 2 · Detalle del trabajo</h3>
+              <span id="area2-hint" class="text-xs text-c3-text2 text-right">Protocolo técnico</span>
+            </div>
+
+            <div id="area2-questions-container" class="space-y-2.5"></div>
+
+            <div>
+              <label for="input-obs-generales" class="block text-xs font-medium text-c3-text2 mb-1.5">Observaciones técnicas generales *</label>
+              <textarea id="input-obs-generales" rows="3" placeholder="Mediciones (PSI, amperaje, temperaturas) y hallazgos relevantes…" class="w-full p-3.5 bg-white border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action"></textarea>
+            </div>
+          </div>
+
+          <!-- ÁREA 3 | ESTADO Y EVIDENCIA -->
+          <div class="bg-white border border-c3-border rounded-xl p-4 space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-base font-bold">Área 3 · Estado y evidencia</h3>
+              <button type="button" onclick="toggleStateGuideHelper()" class="text-sm font-bold text-c3-action min-h-11">
+                <i class="fa-solid fa-circle-info mr-1"></i>Guía
+              </button>
+            </div>
+
+            <div id="state-definitions-helper" class="hidden p-3.5 bg-c3-bg rounded-xl space-y-2 text-[13px] leading-snug text-c3-text2">
+              <p><i class="fa-solid fa-circle text-[8px] text-c3-ok mr-1.5 align-middle"></i><strong class="text-c3-text">1. Óptimo:</strong> integridad física, eléctrica y térmica intacta; sin corrosión ni fatiga; condiciones originales de fábrica.</p>
+              <p><i class="fa-solid fa-circle text-[8px] text-c3-action mr-1.5 align-middle"></i><strong class="text-c3-text">2. Bueno:</strong> desgaste superficial leve y normal por uso; oxidación superficial no estructural sin comprometer rendimiento.</p>
+              <p><i class="fa-solid fa-circle text-[8px] text-c3-warn mr-1.5 align-middle"></i><strong class="text-c3-text">3. Deteriorado:</strong> desgaste avanzado o daño significativo; corrosión activa o pérdida de hermeticidad que comprometen la integridad a corto plazo.</p>
+              <p><i class="fa-solid fa-circle text-[8px] text-c3-err mr-1.5 align-middle"></i><strong class="text-c3-text">4. Fin de vida útil:</strong> degradación irreversible; alto riesgo de detención imprevista; requiere reemplazo total.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="select-condition" class="block text-xs font-medium text-c3-text2 mb-1.5">Estado del equipo *</label>
+                <select id="select-condition" class="w-full h-12 px-3 bg-white border border-c3-border rounded-xl text-base text-c3-text focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+                  <option value="">Seleccionar…</option>
+                  <option value="Óptimo">1. Óptimo</option>
+                  <option value="Bueno">2. Bueno</option>
+                  <option value="Deteriorado">3. Deteriorado</option>
+                  <option value="Fin de vida útil">4. Fin de vida útil</option>
+                </select>
+              </div>
+              <div>
+                <label for="select-operativity" class="block text-xs font-medium text-c3-text2 mb-1.5">Operatividad *</label>
+                <select id="select-operativity" class="w-full h-12 px-3 bg-white border border-c3-border rounded-xl text-base text-c3-text focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+                  <option value="">Seleccionar…</option>
+                  <option value="Operativo">Operativo</option>
+                  <option value="No Operativo">No operativo</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Fotografías generales -->
+            <div class="pt-3 border-t border-c3-border space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-semibold"><i class="fa-solid fa-camera text-c3-text2 mr-1.5"></i>Fotografías generales</span>
+                <span class="text-xs font-mono text-c3-text2"><span id="photos-counter">0</span> / 100</span>
+              </div>
+              <label class="w-full h-12 border-[1.5px] border-dashed border-c3-text2/60 text-c3-text2 font-semibold text-sm rounded-xl flex items-center justify-center gap-2 cursor-pointer active:bg-c3-bg">
+                <i class="fa-solid fa-camera"></i><span>Tomar foto o adjuntar</span>
+                <input type="file" id="input-photos" accept="image/*" multiple onchange="handleCompressedPhotosUpload(event)" class="hidden">
+              </label>
+              <p class="text-xs text-c3-text2">Las fotos se comprimen automáticamente (1280 px).</p>
+              <div id="photos-grid" class="grid grid-cols-4 gap-2"></div>
+            </div>
+
+            <!-- Firmas -->
+            <div class="pt-3 border-t border-c3-border space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-semibold"><i class="fa-solid fa-signature text-c3-text2 mr-1.5"></i>Firmas digitales</span>
+                <span class="text-xs font-mono text-c3-text2"><span id="signatures-counter">0</span> / 50</span>
+              </div>
+              <button type="button" onclick="openSignatureModal()" class="w-full h-12 border-[1.5px] border-dashed border-c3-text2/60 text-c3-text2 font-semibold text-sm rounded-xl flex items-center justify-center gap-2 active:bg-c3-bg">
+                <i class="fa-solid fa-pen-nib"></i><span>Agregar firma con nombre</span>
+              </button>
+              <div id="signatures-list" class="space-y-1.5"></div>
+            </div>
+          </div>
+
+          <button type="submit" id="btn-submit-checklist" class="w-full h-12 bg-c3-action active:bg-c3-pressed text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 disabled:bg-[#E9EEF4] disabled:text-[#8A94A8]">
+            <i class="fa-solid fa-paper-plane"></i><span>Guardar y enviar a visado</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VISTA: PREVENTIVO (Carta Gantt)                                     -->
+      <!-- =================================================================== -->
+      <section id="tab-view-preventivo" class="hidden space-y-3">
+        <div class="flex items-end justify-between gap-3">
+          <div>
+            <p class="text-xs font-medium text-c3-text2">Carta Gantt preventiva</p>
+            <h3 class="text-lg font-bold">Preventivos del mes</h3>
+          </div>
+          <select id="prev-mes" onchange="renderPreventivoView()" aria-label="Mes" class="h-11 px-2.5 bg-white border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action"></select>
+        </div>
+        <div id="prev-resumen" class="grid grid-cols-3 gap-2"></div>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="prev-f-cliente" onchange="prevFiltro('cliente')" aria-label="Cliente" class="h-11 px-2.5 bg-white border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full col-span-2"></select>
+          <select id="prev-f-ubicacion" onchange="prevFiltro('ubicacion')" aria-label="Ubicación" class="h-11 px-2.5 bg-white border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full"></select>
+          <select id="prev-f-zona" onchange="prevFiltro('zona')" aria-label="Zona" class="h-11 px-2.5 bg-white border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full"></select>
+        </div>
+        <div class="grid grid-cols-3 gap-1 p-1 bg-white border border-c3-border rounded-xl" role="tablist">
+          <button type="button" data-prev-est="pend" onclick="prevEstado('pend')" class="h-10 rounded-lg text-sm font-bold">Pendientes</button>
+          <button type="button" data-prev-est="hecho" onclick="prevEstado('hecho')" class="h-10 rounded-lg text-sm font-bold">Realizados</button>
+          <button type="button" data-prev-est="todos" onclick="prevEstado('todos')" class="h-10 rounded-lg text-sm font-bold">Todos</button>
+        </div>
+        <div id="prev-lista" class="space-y-2.5"></div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VISTA 3: HISTORIAL                                                  -->
+      <!-- =================================================================== -->
+      <section id="tab-view-historial" class="hidden space-y-3">
+        <div class="flex items-end justify-between gap-3">
+          <div>
+            <p class="text-xs font-medium text-c3-text2">Trazabilidad en terreno</p>
+            <h3 class="text-lg font-bold">Historial de checklists</h3>
+          </div>
+          <button type="button" onclick="descargarResumenHistorialPDF()" class="h-11 px-3 bg-c3-action active:bg-c3-pressed text-white font-bold text-sm rounded-xl shrink-0"><i class="fa-solid fa-file-pdf mr-1.5"></i>PDF</button>
+        </div>
+        <div class="bg-white border border-c3-border rounded-xl p-3 space-y-2">
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-c3-text2 text-sm"></i>
+            <input type="search" id="hist-buscar" oninput="renderHistorialLista()" placeholder="Buscar por código, folio o checklist" class="w-full h-11 pl-10 pr-3 bg-white border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action">
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="hist-f-cliente" onchange="histFiltro('cliente')" aria-label="Cliente" class="h-11 px-2.5 bg-white border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full col-span-2"></select>
+            <select id="hist-f-ubicacion" onchange="histFiltro('ubicacion')" aria-label="Ubicación" class="h-11 px-2.5 bg-white border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full"></select>
+            <select id="hist-f-zona" onchange="histFiltro('zona')" aria-label="Zona" class="h-11 px-2.5 bg-white border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full"></select>
+            <select id="filter-historial-estado" onchange="renderHistorialLista()" aria-label="Estado" class="h-11 px-2.5 bg-white border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full">
+              <option value="todos">Todo estado</option>
+              <option value="Rechazado">Devueltos</option>
+              <option value="Pendiente">Pendientes</option>
+              <option value="Aprobado">Aprobados</option>
+            </select>
+            <select id="hist-f-tipo" onchange="renderHistorialLista()" aria-label="Tipo" class="h-11 px-2.5 bg-white border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full"></select>
+            <label class="text-xs text-c3-text2">Desde<input type="date" id="hist-desde" onchange="renderHistorialLista()" class="mt-1 h-11 px-2.5 bg-white border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full"></label>
+            <label class="text-xs text-c3-text2">Hasta<input type="date" id="hist-hasta" onchange="renderHistorialLista()" class="mt-1 h-11 px-2.5 bg-white border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full"></label>
+          </div>
+          <div class="flex items-center justify-between text-xs text-c3-text2">
+            <span id="hist-contador"></span>
+            <button type="button" onclick="limpiarFiltrosHistorial()" class="font-bold text-c3-action min-h-9">Limpiar filtros</button>
+          </div>
+        </div>
+        <div id="historial-cards-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VISTA 4: ÓRDENES                                                    -->
+      <!-- =================================================================== -->
+      <section id="tab-view-ordenes" class="hidden space-y-3">
+        <div>
+          <p class="text-xs font-medium text-c3-text2">Carta Gantt en terreno</p>
+          <h3 class="text-lg font-bold">Órdenes puntuales asignadas</h3>
+        </div>
+        <div id="ordenes-cards-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VISTA 5: NUBE Y PERFIL                                              -->
+      <!-- =================================================================== -->
+      <section id="tab-view-config" class="hidden space-y-3">
+        <div>
+          <p class="text-xs font-medium text-c3-text2">Conexión</p>
+          <h3 class="text-lg font-bold">Google Drive y perfil</h3>
+        </div>
+
+        <div class="bg-white border border-c3-border rounded-xl p-4 space-y-3">
+          <label for="input-gas-url" class="block text-xs font-medium text-c3-text2">URL de la Web App de Google Apps Script (Codigo.gs)</label>
+          <input type="url" id="input-gas-url" placeholder="https://script.google.com/macros/s/…/exec" class="w-full h-12 px-3.5 bg-white border border-c3-border rounded-xl text-base font-mono text-c3-text placeholder:font-sans placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+          <p class="text-[13px] text-c3-text2 leading-snug">Es la misma URL de la plataforma C3. Plantillas, equipos y órdenes vienen de ahí; los informes vuelven a Visado.</p>
+          <p id="config-last-sync" class="text-[13px] font-medium text-c3-text"></p>
+          <div class="flex gap-2">
+            <button type="button" onclick="saveGasEndpointUrl()" class="flex-1 h-12 bg-c3-action active:bg-c3-pressed text-white font-bold text-sm rounded-xl">Guardar y conectar</button>
+            <button type="button" onclick="downloadCatalogFromServer()" class="w-12 h-12 border-[1.5px] border-c3-action text-c3-action bg-white rounded-xl" title="Descargar catálogo" aria-label="Descargar catálogo">
+              <i class="fa-solid fa-cloud-arrow-down"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white border border-c3-border rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-semibold">Bandeja de salida</span>
+            <span id="config-outbox-count" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-c3-bg border border-c3-border text-c3-text2 text-[11px] font-bold font-mono">0</span>
+          </div>
+          <p class="text-[13px] text-c3-text2 leading-snug">Lo que se guarda sin cobertura queda cifrado (AES-256) en este teléfono hasta sincronizarse.</p>
+          <button type="button" onclick="syncAllPendingWithServer()" class="w-full h-12 border-[1.5px] border-c3-action text-c3-action bg-white font-bold text-sm rounded-xl">
+            <i class="fa-solid fa-rotate mr-1.5"></i>Sincronizar ahora
+          </button>
+        </div>
+
+        <button type="button" onclick="handleMobileLogout()" class="w-full h-12 border border-c3-border bg-white text-c3-errfg font-bold text-sm rounded-xl">
+          <i class="fa-solid fa-right-from-bracket mr-1.5"></i>Cerrar sesión
+        </button>
+      </section>
+
+    </main>
+
+    <!-- NAVEGACIÓN INFERIOR -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-c3-border max-w-lg mx-auto safe-bottom-bar">
+      <div class="grid grid-cols-5 text-[11px]">
+        <button id="bnav-inicio" onclick="switchMobileTab('inicio')" class="min-h-14 py-2 flex flex-col items-center justify-center gap-1 text-c3-action font-bold">
+          <i class="fa-solid fa-house text-base"></i><span>Inicio</span>
+        </button>
+        <button id="bnav-preventivo" onclick="switchMobileTab('preventivo')" class="relative min-h-14 py-2 flex flex-col items-center justify-center gap-1 text-c3-text2 font-medium">
+          <i class="fa-solid fa-calendar-check text-base"></i><span>Preventivo</span>
+          <span id="bnav-prev-badge" class="hidden absolute top-1 right-[18%] min-w-[18px] h-[18px] px-1 rounded-full bg-c3-action text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+        <button id="bnav-historial" onclick="switchMobileTab('historial')" class="relative min-h-14 py-2 flex flex-col items-center justify-center gap-1 text-c3-text2 font-medium">
+          <i class="fa-solid fa-clock-rotate-left text-base"></i><span>Historial</span>
+          <span id="bnav-rej-dot" class="hidden absolute top-2 right-[30%] w-2.5 h-2.5 rounded-full bg-c3-err border-2 border-white"></span>
+        </button>
+        <button id="bnav-ordenes" onclick="switchMobileTab('ordenes')" class="relative min-h-14 py-2 flex flex-col items-center justify-center gap-1 text-c3-text2 font-medium">
+          <i class="fa-solid fa-screwdriver-wrench text-base"></i><span>Órdenes</span>
+          <span id="bnav-ord-badge" class="hidden absolute top-1 right-[24%] min-w-[18px] h-[18px] px-1 rounded-full bg-c3-warnfg text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+        <button id="bnav-config" onclick="switchMobileTab('config')" class="min-h-14 py-2 flex flex-col items-center justify-center gap-1 text-c3-text2 font-medium">
+          <i class="fa-solid fa-cloud text-base"></i><span>Nube</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: FIRMA DIGITAL                                                  -->
+  <!-- ===================================================================== -->
+  <div id="modal-signature" class="fixed inset-0 bg-c3-text/50 z-50 flex items-end sm:items-center justify-center sm:p-4 hidden">
+    <div class="bg-white rounded-t-2xl sm:rounded-xl max-w-md w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-c3-border flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">Registrar firma</h3>
+          <p class="text-[13px] text-c3-text2">Dibuja con el dedo dentro del recuadro</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-signature')" class="w-11 h-11 text-c3-text2 text-lg" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-5 space-y-4 safe-bottom-bar">
+        <div>
+          <label for="sig-name-input" class="block text-xs font-medium text-c3-text2 mb-1.5">Nombre y cargo del firmante *</label>
+          <input type="text" id="sig-name-input" placeholder="Ej: Juan Pérez · Supervisor" class="w-full h-12 px-3.5 bg-white border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+        </div>
+        <div>
+          <div class="flex justify-between items-center mb-1.5">
+            <span class="text-xs font-medium text-c3-text2">Firma *</span>
+            <button type="button" onclick="clearSigPad()" class="text-sm font-bold text-c3-action min-h-11 pl-3">Limpiar</button>
+          </div>
+          <canvas id="sig-canvas" class="w-full h-44 bg-white rounded-xl border border-c3-border touch-none"></canvas>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeModal('modal-signature')" class="flex-1 h-12 border-[1.5px] border-c3-action text-c3-action bg-white font-bold text-sm rounded-xl">Cancelar</button>
+          <button type="button" onclick="confirmAddSignature()" class="flex-1 h-12 bg-c3-action active:bg-c3-pressed text-white font-bold text-sm rounded-xl">Adjuntar firma</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: GUÍA DE INSTALACIÓN                                            -->
+  <!-- ===================================================================== -->
+  <div id="modal-install-guide" class="fixed inset-0 bg-c3-text/50 z-50 flex items-end sm:items-center justify-center sm:p-4 hidden">
+    <div class="bg-white rounded-t-2xl sm:rounded-xl max-w-md w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-c3-border flex items-center justify-between">
+        <h3 class="text-base font-bold">Instalar la app en el teléfono</h3>
+        <button type="button" onclick="closeModal('modal-install-guide')" class="w-11 h-11 text-c3-text2 text-lg" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-5 space-y-3 max-h-[78vh] overflow-y-auto text-sm leading-relaxed safe-bottom-bar">
+        <div class="p-4 border border-c3-border rounded-xl space-y-2">
+          <h4 class="font-bold flex items-center gap-2"><i class="fa-brands fa-apple text-c3-text2 text-base"></i>iPhone / iPad</h4>
+          <ol class="list-decimal list-inside space-y-1 text-c3-text2">
+            <li>Abre el enlace HTTPS de la app en <strong class="text-c3-text">Safari</strong>.</li>
+            <li>Toca <strong class="text-c3-text">Compartir</strong> (cuadrado con flecha hacia arriba).</li>
+            <li>Elige <strong class="text-c3-text">Agregar a pantalla de inicio</strong> y confirma.</li>
+            <li>Ábrela una vez con señal: desde ahí funciona también sin conexión.</li>
+          </ol>
+        </div>
+        <div class="p-4 border border-c3-border rounded-xl space-y-2">
+          <h4 class="font-bold flex items-center gap-2"><i class="fa-brands fa-android text-c3-text2 text-base"></i>Android</h4>
+          <ol class="list-decimal list-inside space-y-1 text-c3-text2">
+            <li>Abre el enlace en <strong class="text-c3-text">Chrome</strong> y toca <strong class="text-c3-text">⋮ → Instalar aplicación</strong>.</li>
+            <li>Para un instalador .apk, empaqueta la carpeta con <em>PWABuilder</em> o <em>Capacitor</em>.</li>
+          </ol>
+        </div>
+        <button type="button" onclick="closeModal('modal-install-guide')" class="w-full h-12 bg-c3-action active:bg-c3-pressed text-white font-bold text-sm rounded-xl">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: VISTA PREVIA DEL INFORME                                       -->
+  <!-- ===================================================================== -->
+  <div id="modal-report-preview" class="fixed inset-0 bg-c3-text/50 z-50 flex items-end sm:items-center justify-center sm:p-4 hidden">
+    <div class="bg-white rounded-t-2xl sm:rounded-xl max-w-md w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-c3-border flex items-center justify-between gap-2">
+        <h3 id="preview-modal-title" class="text-base font-bold leading-snug">Informe</h3>
+        <button type="button" onclick="closeModal('modal-report-preview')" class="w-11 h-11 shrink-0 text-c3-text2 text-lg" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="preview-modal-body" class="p-5 space-y-3 max-h-[76vh] overflow-y-auto text-sm safe-bottom-bar"></div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div id="mob-toast-container" class="fixed top-20 inset-x-4 z-50 flex flex-col items-center gap-2 pointer-events-none"></div>
+
+  <script>
+    'use strict';
+
+    // =========================================================================
+    // 0. UTILIDADES
+    // =========================================================================
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const pad2 = n => String(n).padStart(2, '0');
+    const bytesToHex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+    const hexToBytes = h => new Uint8Array((h.match(/.{2}/g) || []).map(x => parseInt(x, 16)));
+    const randomHex = n => bytesToHex(crypto.getRandomValues(new Uint8Array(n)));
+
+    // Fecha local de Chile (no UTC): evita que de noche el informe quede con el día siguiente.
+    function localDateISO(d = new Date()) {
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    }
+
+    // Folio único: CHK-AAAAMMDD-HHMM-XXXX (65.536 combinaciones por minuto).
+    function newChecklistId(isExpress) {
+      const d = new Date();
+      const stamp = `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}`;
+      return `CHK-${isExpress ? 'EXP-' : ''}${stamp}-${randomHex(2).toUpperCase()}`;
+    }
+
+    const PILL = {
+      info: 'bg-c3-soft text-c3-action',
+      ok: 'bg-c3-okbg text-c3-okfg',
+      warn: 'bg-c3-warnbg text-c3-warnfg',
+      err: 'bg-c3-errbg text-c3-errfg',
+      neutral: 'bg-c3-bg border border-c3-border text-c3-text2'
+    };
+    const pill = (text, kind = 'neutral', icon = '') =>
+      `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${PILL[kind]}">${icon ? `<i class="fa-solid ${icon}"></i>` : ''}${esc(text)}</span>`;
+
+    const hasSubtle = !!(window.crypto && crypto.subtle);
+
+    // Hash de contraseña PBKDF2-SHA256 (100.000 iteraciones). Nunca se guarda la contraseña.
+    async function hashPassword(password, saltHex, iterations = 100000) {
+      const keyMat = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+      const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: hexToBytes(saltHex), iterations }, keyMat, 256);
+      return bytesToHex(new Uint8Array(bits));
+    }
+
+    // Quita cualquier campo de contraseña que venga del servidor.
+    const SECRET_FIELDS = ['password', 'pass', 'contrasena', 'contraseña', 'clave', 'passHash', 'salt'];
+    function sanitizeUser(u) {
+      if (!u || typeof u !== 'object') return u;
+      const clean = { ...u };
+      SECRET_FIELDS.forEach(f => delete clean[f]);
+      return clean;
+    }
+
+    // =========================================================================
+    // 1. ALMACENAMIENTO OFFLINE CIFRADO (IndexedDB + AES-GCM 256)
+    //    La clave se genera en el teléfono, no es exportable y nunca sale de él.
+    // =========================================================================
+    const C3OfflineDB = {
+      dbName: 'ClimatresC3MobileDB_DEMO',
+      version: 1,
+      db: null,
+      key: null,
+
+      async init() {
+        if (this.db) return this.db;
+        this.db = await new Promise((resolve, reject) => {
+          const req = indexedDB.open(this.dbName, this.version);
+          req.onupgradeneeded = e => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('kv_store')) db.createObjectStore('kv_store', { keyPath: 'key' });
+          };
+          req.onsuccess = e => resolve(e.target.result);
+          req.onerror = e => reject(e.target.error);
+        });
+        await this._loadKey();
+        return this.db;
+      },
+
+      _rawGet(key) {
+        return new Promise(resolve => {
+          const req = this.db.transaction('kv_store', 'readonly').objectStore('kv_store').get(key);
+          req.onsuccess = () => resolve(req.result ? req.result.value : undefined);
+          req.onerror = () => resolve(undefined);
+        });
+      },
+
+      _rawPut(key, value) {
+        return new Promise((resolve, reject) => {
+          const tx = this.db.transaction('kv_store', 'readwrite');
+          tx.objectStore('kv_store').put({ key, value });
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = e => reject(e.target.error);
+        });
+      },
+
+      async _loadKey() {
+        if (!hasSubtle) return; // contexto no seguro (http): no hay cifrado disponible
+        const stored = await this._rawGet('__c3_device_key');
+        if (stored && typeof CryptoKey !== 'undefined' && stored instanceof CryptoKey) {
+          this.key = stored;
+        } else {
+          this.key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+          await this._rawPut('__c3_device_key', this.key);
+        }
+      },
+
+      async set(key, value) {
+        await this.init();
+        if (!this.key) return this._rawPut(key, value);
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const data = new TextEncoder().encode(JSON.stringify(value ?? null));
+        const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.key, data);
+        return this._rawPut(key, { __enc: 1, iv, ct });
+      },
+
+      async get(key, fallback = null) {
+        await this.init();
+        const v = await this._rawGet(key);
+        if (v === undefined || v === null) return fallback;
+        if (v && v.__enc === 1) {
+          if (!this.key) return fallback;
+          try {
+            const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: v.iv }, this.key, v.ct);
+            const parsed = JSON.parse(new TextDecoder().decode(pt));
+            return parsed ?? fallback;
+          } catch (e) {
+            console.warn('No se pudo descifrar', key, e);
+            return fallback;
+          }
+        }
+        return v; // dato antiguo sin cifrar: se vuelve a guardar cifrado al iniciar
+      }
+    };
+
+    // =========================================================================
+    // 2. ESTADO DE LA APP Y CATÁLOGO BASE
+    // =========================================================================
+    let appState = {
+      gasUrl: '',
+      currentUser: null,
+      offlineCreds: {}, // { email: { salt, hash, user, token } } de logins exitosos con el servidor
+      token: '',        // sesión con el servidor (emitida por la plataforma C3)
+      lastCatalogSync: null,
+      // Todo el catálogo viene de la plataforma C3 al ingresar (sin datos de ejemplo).
+      clientes: [],
+      equipos: [],
+      plantillas: [],
+      usuarios: [], // catálogo del servidor, siempre sin contraseñas
+      checklistHistory: [],
+      ganttCorrectivos: [],
+      ganttPreventivos: [],   // Carta Gantt preventiva (planes por cliente y ubicación)
+      preventivosHechos: [],  // preventivos del año ejecutados por cualquier técnico
+      outboxQueue: [],
+      draftPhotos: [],      // [{ id, dataUrl?, fileId?, url?, qkey, question }]
+      draftSignatures: []   // [{ name, dataUrl?, fileId?, url? }]
+    };
+
+    // Respuestas que cuentan como "realizado" en el PDF.
+    const POSITIVE_ANSWERS = ['realizado', 'ejecutado', 'si', 'sí', 'ok', 'conforme'];
+
+    // Modo de envío de evidencias al servidor: 'auto' (probar subida por separado),
+    // 'refs' (Codigo.gs actualizado) o 'legacy' (Codigo.gs antiguo: todo en un envío).
+    let evidenceMode = 'auto';
+    let isSyncing = false;
+    let sessionExpiredShown = false;
+    let currentTplInfo = null; // plantilla con la que se está respondiendo { id, name, version }
+
+    let html5QrScanner = null;
+    let isScannerRunning = false;
+    let sigCtx = null;
+    let isDrawing = false;
+    let hasDrawnStroke = false;
+
+    // =========================================================================
+    // 3. INICIALIZACIÓN Y RED
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', async () => {
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW no registrado:', err));
+      }
+
+      try {
+        await C3OfflineDB.init();
+        const savedUrl = await C3OfflineDB.get('c3_gas_url', '');
+        const savedUser = await C3OfflineDB.get('c3_current_user', null);
+        const savedCatalog = await C3OfflineDB.get('c3_catalog_cache', null);
+        const savedOutbox = await C3OfflineDB.get('c3_outbox_queue', []);
+        appState.offlineCreds = await C3OfflineDB.get('c3_offline_creds', {}) || {};
+        appState.token = await C3OfflineDB.get('c3_session_token', '') || '';
+        appState.lastCatalogSync = await C3OfflineDB.get('c3_last_catalog_sync', null);
+
+        const urlConfig = String((window.C3_CONFIG && window.C3_CONFIG.GAS_URL) || '').trim();
+        appState.gasUrl = savedUrl || (/^https:\/\//.test(urlConfig) ? urlConfig : '');
+        document.getElementById('input-gas-url').value = appState.gasUrl;
+        document.getElementById('login-gas-url').value = appState.gasUrl;
+        if (savedCatalog) {
+          appState.clientes = savedCatalog.clientes || appState.clientes;
+          appState.equipos = savedCatalog.equipos || appState.equipos;
+          appState.plantillas = savedCatalog.plantillas || appState.plantillas;
+          appState.usuarios = (savedCatalog.usuarios || []).map(sanitizeUser);
+          appState.checklistHistory = savedCatalog.checklistHistory || appState.checklistHistory;
+          appState.ganttCorrectivos = savedCatalog.ganttCorrectivos || appState.ganttCorrectivos;
+          appState.ganttPreventivos = savedCatalog.ganttPreventivos || [];
+          appState.preventivosHechos = savedCatalog.preventivosHechos || [];
+        }
+        appState.outboxQueue = Array.isArray(savedOutbox) ? savedOutbox : [];
+        mergePendingIntoCatalog();
+
+        // Migración: vuelve a guardar todo cifrado y sin contraseñas (por si había datos antiguos en texto plano).
+        await C3OfflineDB.set('c3_gas_url', appState.gasUrl);
+        await saveCatalogAndOutboxToIndexedDB();
+
+        if (savedUser) {
+          appState.currentUser = sanitizeUser(savedUser);
+          await C3OfflineDB.set('c3_current_user', appState.currentUser);
+          enterAuthenticatedShell();
+        }
+      } catch (err) {
+        console.warn('IndexedDB no disponible:', err);
+        showMobToast('No se pudo abrir el almacenamiento del teléfono', 'warning');
+      }
+
+      if (!hasSubtle) {
+        showMobToast('Conexión no segura (http): publica la app en HTTPS para cifrar los datos', 'warning');
+      }
+
+      updateLoginModeHint();
+      setupSignatureCanvas();
+      updateNetworkStatusUI();
+      window.addEventListener('online', () => {
+        updateNetworkStatusUI();
+        if (appState.currentUser) syncAllPendingWithServer(true);
+      });
+      window.addEventListener('offline', updateNetworkStatusUI);
+
+      // Sincronización automática con la plataforma C3: cada 15 min y al volver a la app.
+      const canSync = () => appState.currentUser && appState.gasUrl && navigator.onLine && !document.hidden;
+      setInterval(() => { if (canSync()) syncAllPendingWithServer(true); }, 15 * 60 * 1000);
+      document.addEventListener('visibilitychange', () => {
+        if (!canSync()) return;
+        const last = appState.lastCatalogSync ? Date.parse(appState.lastCatalogSync) : 0;
+        if (Date.now() - last > 5 * 60 * 1000) syncAllPendingWithServer(true);
+      });
+    });
+
+    function updateLoginModeHint() {
+      const el = document.getElementById('login-mode-hint');
+      if (!el) return;
+      el.innerText = appState.gasUrl
+        ? 'Ingresa con tu usuario de la plataforma C3. Sin señal solo pueden entrar quienes ya ingresaron antes con conexión en este teléfono.'
+        : 'Falta la dirección de la plataforma C3. Tócala en "Configurar servidor" o pídesela al administrador.';
+      const box = document.getElementById('login-server-box');
+      if (box) { box.classList.toggle('hidden', !!appState.gasUrl && !!(window.C3_CONFIG && window.C3_CONFIG.GAS_URL)); if (!appState.gasUrl) box.open = true; }
+    }
+
+    function updateNetworkStatusUI() {
+      const net = document.getElementById('network-status-pill');
+      const api = document.getElementById('api-mode-pill');
+      if (!net) return;
+      net.innerHTML = navigator.onLine
+        ? '<span class="w-2 h-2 rounded-full bg-c3-ok"></span>En línea'
+        : '<span class="w-2 h-2 rounded-full bg-c3-warn"></span>Sin señal';
+      api.innerText = appState.gasUrl ? 'Drive' : 'Modo local';
+    }
+
+    function showMobToast(msg, type = 'success') {
+      const container = document.getElementById('mob-toast-container');
+      const icons = {
+        success: ['fa-circle-check', 'text-c3-ok'],
+        info: ['fa-circle-info', 'text-[#4E95D9]'],
+        warning: ['fa-triangle-exclamation', 'text-c3-warn'],
+        error: ['fa-circle-xmark', 'text-[#F87171]']
+      };
+      const [icon, color] = icons[type] || icons.success;
+      while (container.children.length >= 2) container.firstElementChild.remove(); // máx. 2 avisos a la vez
+      const el = document.createElement('div');
+      el.className = 'max-w-md w-full bg-c3-text text-white px-4 py-3 rounded-xl text-sm font-medium flex items-start gap-2.5 pointer-events-auto transition-opacity duration-300';
+      el.innerHTML = `<i class="fa-solid ${icon} ${color} mt-0.5"></i><span>${esc(msg)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3400);
+    }
+
+    function openModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
+    function openInstallGuideModal() { openModal('modal-install-guide'); }
+
+    // =========================================================================
+    // 4. LOGIN (sin contraseñas en el código ni en el teléfono)
+    // =========================================================================
+    async function rememberOfflineCredential(email, password, user, token) {
+      if (!hasSubtle) return;
+      const salt = randomHex(16);
+      const hash = await hashPassword(password, salt);
+      appState.offlineCreds[email] = { salt, hash, user: sanitizeUser(user), token: token || '' };
+      await C3OfflineDB.set('c3_offline_creds', appState.offlineCreds);
+    }
+
+    async function handleMobileLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const pass = document.getElementById('login-pass').value;
+      const errEl = document.getElementById('login-error');
+      const btn = document.getElementById('btn-login-submit');
+      const showError = msg => { errEl.innerText = msg; errEl.classList.remove('hidden'); };
+
+      btn.disabled = true;
+      try {
+        // 1) Con URL configurada y señal: valida contra el servidor.
+        if (appState.gasUrl && navigator.onLine) {
+          let data = null;
+          try {
+            data = await postToServer({ action: 'login', email, password: pass });
+          } catch (netErr) {
+            console.warn('Servidor no disponible, se intenta acceso sin conexión:', netErr);
+          }
+          if (data) {
+            if (data.ok && data.user) {
+              const user = sanitizeUser(data.user);
+              await setSessionToken(data.token || '');
+              await rememberOfflineCredential(email, pass, user, appState.token);
+              if (data.serverTime) await markCatalogSynced();
+              if (data.catalog) await applyServerCatalog(data.catalog);
+              await finishLogin(user);
+              return;
+            }
+            showError(data.error || 'Credenciales incorrectas. Verifica tu correo y contraseña.');
+            return;
+          }
+        }
+
+        if (!hasSubtle) {
+          showError('Para ingresar sin conexión la app debe abrirse desde una dirección HTTPS.');
+          return;
+        }
+
+        // 2) Sin señal: credencial guardada (hash) de un login anterior en este teléfono.
+        const cred = appState.offlineCreds[email];
+        if (cred && (await hashPassword(pass, cred.salt)) === cred.hash) {
+          if (cred.token) await setSessionToken(cred.token);
+          await finishLogin(cred.user);
+          return;
+        }
+
+        // 3) Sin dirección del servidor no hay cómo validar el primer ingreso.
+        if (!appState.gasUrl) {
+          showError('Falta configurar la dirección de la plataforma C3 (botón "Configurar servidor").');
+          return;
+        }
+
+        showError(cred
+          ? 'Contraseña incorrecta.'
+          : 'Sin conexión, y este usuario aún no ha ingresado con señal en este teléfono. Conéctate para el primer ingreso.');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function saveGasUrlFromLogin() {
+      const url = document.getElementById('login-gas-url').value.trim();
+      if (url && !/^https:\/\/script\.google\.com\//.test(url)) { showMobToast('La dirección debe comenzar con https://script.google.com/', 'warning'); return; }
+      appState.gasUrl = url;
+      evidenceMode = 'auto';
+      await C3OfflineDB.set('c3_gas_url', url);
+      document.getElementById('input-gas-url').value = url;
+      updateNetworkStatusUI();
+      updateLoginModeHint();
+      showMobToast(url ? 'Dirección guardada. Ya puedes ingresar.' : 'Dirección borrada', 'info');
+    }
+
+    async function setSessionToken(token) {
+      appState.token = token || '';
+      sessionExpiredShown = false;
+      await C3OfflineDB.set('c3_session_token', appState.token);
+    }
+
+    // La plataforma C3 desactivó el usuario o la sesión venció: se pide ingresar de nuevo.
+    // Lo que está en la bandeja NO se borra; se sube cuando vuelva a ingresar.
+    async function handleSessionExpired() {
+      if (sessionExpiredShown) return;
+      sessionExpiredShown = true;
+      await setSessionToken('');
+      sessionExpiredShown = true;
+      showMobToast('Tu sesión venció o tu usuario cambió en la plataforma C3. Ingresa de nuevo: lo pendiente sigue guardado.', 'warning');
+      if (appState.currentUser) await handleMobileLogout();
+    }
+
+    async function markCatalogSynced() {
+      appState.lastCatalogSync = new Date().toISOString();
+      await C3OfflineDB.set('c3_last_catalog_sync', appState.lastCatalogSync);
+    }
+
+    function formatSyncTime(iso) {
+      if (!iso) return 'sin sincronizar';
+      const d = new Date(iso), now = new Date();
+      const hm = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+      return d.toDateString() === now.toDateString() ? `hoy ${hm}` : `${pad2(d.getDate())}-${pad2(d.getMonth() + 1)} ${hm}`;
+    }
+
+    async function finishLogin(user) {
+      document.getElementById('login-error').classList.add('hidden');
+      document.getElementById('login-pass').value = '';
+      appState.currentUser = user;
+      await C3OfflineDB.set('c3_current_user', user);
+      enterAuthenticatedShell();
+    }
+
+    function enterAuthenticatedShell() {
+      document.getElementById('screen-login').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      const u = appState.currentUser || {};
+      document.getElementById('header-tech-name').innerText = u.nombre || 'Técnico';
+      refreshHomeBadgesAndCounts();
+      switchMobileTab('inicio');
+      if (appState.gasUrl && navigator.onLine) syncAllPendingWithServer(true);
+    }
+
+    async function handleMobileLogout() {
+      await stopCameraQRScanner();
+      appState.currentUser = null;
+      await C3OfflineDB.set('c3_current_user', null);
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('screen-login').classList.remove('hidden');
+      updateLoginModeHint();
+    }
+
+    // =========================================================================
+    // 5. NAVEGACIÓN
+    // =========================================================================
+    function switchMobileTab(tab) {
+      stopCameraQRScanner();
+      ['inicio', 'checklist', 'preventivo', 'historial', 'ordenes', 'config'].forEach(v =>
+        document.getElementById(`tab-view-${v}`)?.classList.add('hidden'));
+      document.getElementById(`tab-view-${tab}`)?.classList.remove('hidden');
+
+      ['inicio', 'preventivo', 'historial', 'ordenes', 'config'].forEach(navId => {
+        const btn = document.getElementById(`bnav-${navId}`);
+        if (!btn) return;
+        const active = navId === tab;
+        btn.classList.toggle('text-c3-action', active);
+        btn.classList.toggle('font-bold', active);
+        btn.classList.toggle('text-c3-text2', !active);
+        btn.classList.toggle('font-medium', !active);
+      });
+
+      if (tab === 'inicio') refreshHomeBadgesAndCounts();
+      if (tab === 'historial') renderHistorialView();
+      if (tab === 'preventivo') renderPreventivoView();
+      if (tab === 'ordenes') renderOrdenesView();
+      if (tab === 'config') document.getElementById('config-outbox-count').innerText = appState.outboxQueue.length;
+      window.scrollTo(0, 0);
+    }
+
+    function refreshHomeBadgesAndCounts() {
+      const rejectedCount = appState.checklistHistory.filter(c => c.visado === 'Rechazado').length;
+      const openOrdersCount = appState.ganttCorrectivos.filter(o => o.estado !== 'Cerrado').length;
+      const outboxCount = appState.outboxQueue.length;
+
+      document.getElementById('home-rejected-card').classList.toggle('hidden', rejectedCount === 0);
+      document.getElementById('bnav-rej-dot').classList.toggle('hidden', rejectedCount === 0);
+      document.getElementById('home-rejected-count').innerText = rejectedCount;
+
+      document.getElementById('home-offline-queue-card').classList.toggle('hidden', outboxCount === 0);
+      document.getElementById('home-outbox-count').innerText = outboxCount;
+      document.getElementById('top-outbox-badge').innerText = outboxCount > 0 ? `Sincronizar (${outboxCount})` : 'Sincronizar';
+
+      document.getElementById('home-open-orders-count').innerText = openOrdersCount;
+      const ordBadge = document.getElementById('bnav-ord-badge');
+      ordBadge.classList.toggle('hidden', openOrdersCount === 0);
+      ordBadge.innerText = openOrdersCount;
+
+      const pend = preventivosDelMes(mesActualKey()).filter(x => !x.hecho).length;
+      const pb = document.getElementById('bnav-prev-badge');
+      if (pb) { pb.classList.toggle('hidden', pend === 0); pb.innerText = pend > 99 ? '99+' : pend; }
+      const hp = document.getElementById('home-prev-count'); if (hp) hp.innerText = pend;
+      document.getElementById('home-catalog-stats').innerText = `${appState.equipos.length} equipos · ${appState.plantillas.length} plantillas`;
+      const syncTxt = `Sincronizado con la plataforma C3: ${formatSyncTime(appState.lastCatalogSync)}`;
+      const hs = document.getElementById('home-last-sync'); if (hs) hs.innerText = syncTxt;
+      const cs = document.getElementById('config-last-sync'); if (cs) cs.innerText = syncTxt;
+    }
+
+    // =========================================================================
+    // 6. CHECKLIST: QR, ÁREAS Y PREGUNTAS
+    // =========================================================================
+    // Normaliza fotos (formato antiguo = string base64 o URL).
+    function normalizePhotos(arr) {
+      return (arr || []).map(p => {
+        if (typeof p === 'string') return p.startsWith('data:') ? { id: randomHex(6), dataUrl: p, question: '' } : { id: randomHex(6), url: p, question: '' };
+        return { id: p.id || randomHex(6), ...p };
+      });
+    }
+    function normalizeSignatures(arr) {
+      return (arr || []).map(s => ({ ...s }));
+    }
+
+    function startChecklistFlow(mode, editChk = null) {
+      switchMobileTab('checklist');
+      document.getElementById('chk-mode').value = mode;
+      document.getElementById('chk-editing-id').value = editChk ? editChk.id : '';
+
+      // Si el informe aún está en la bandeja, sus fotos completas están ahí.
+      const pending = editChk ? appState.outboxQueue.find(o => o.type === 'upsertChecklist' && o.record.id === editChk.id) : null;
+      const src = pending ? pending.record : editChk;
+      appState.draftPhotos = src ? normalizePhotos(src.photos).map(p => ({ ...p, qkey: null })) : [];
+      appState.draftSignatures = src ? normalizeSignatures(src.signatures) : [];
+      renderDraftSignaturesList();
+
+      const rejBanner = document.getElementById('form-rejection-banner');
+      if (editChk && editChk.visado === 'Rechazado') {
+        rejBanner.classList.remove('hidden');
+        document.getElementById('form-rejection-reason').innerText = editChk.rechazoMotivo || '';
+      } else {
+        rejBanner.classList.add('hidden');
+      }
+
+      if (mode === 'qr') {
+        document.getElementById('form-mode-pill').innerText = 'Modo QR';
+        document.getElementById('form-qr-scanner-card').classList.remove('hidden');
+        document.getElementById('area1-auto-box').classList.remove('hidden');
+        document.getElementById('area1-express-box').classList.add('hidden');
+        document.getElementById('area1-badge').innerText = 'Autocompletado';
+        document.getElementById('tpl-scope-label').innerText = 'Asignadas al equipo';
+
+        const eqSel = document.getElementById('select-equipment');
+        eqSel.innerHTML = appState.equipos.map(eq =>
+          `<option value="${esc(eq.code)}">${esc(eq.code)} — ${esc(eq.marca)} (${esc(eq.cliente)})</option>`).join('');
+
+        const initialCode = editChk ? editChk.equipCode : (appState.equipos[0]?.code || '');
+        eqSel.value = initialCode;
+        document.getElementById('input-qr-code').value = initialCode;
+        onEquipmentSelected(initialCode, editChk?.checklistName, editChk?.workItems);
+      } else {
+        document.getElementById('form-mode-pill').innerText = 'Cliente Express';
+        document.getElementById('form-qr-scanner-card').classList.add('hidden');
+        document.getElementById('area1-auto-box').classList.add('hidden');
+        document.getElementById('area1-express-box').classList.remove('hidden');
+        document.getElementById('area1-badge').innerText = 'Ingreso manual';
+        document.getElementById('tpl-scope-label').innerText = 'Todas las plantillas';
+
+        document.getElementById('exp-razon').value = editChk?.expressData?.razonSocial || '';
+        document.getElementById('exp-direccion').value = editChk?.expressData?.direccion || '';
+        document.getElementById('exp-ubicacion').value = editChk?.expressData?.ubicacion || '';
+        document.getElementById('exp-tipo').value = editChk?.expressData?.tipoEquipo || '';
+        document.getElementById('exp-cantidad').value = editChk?.expressData?.cantidadEquipos || 1;
+        document.getElementById('exp-tecnico').value = appState.currentUser?.nombre || 'Técnico Climatres';
+
+        const tplSel = document.getElementById('select-template');
+        tplSel.innerHTML = appState.plantillas.filter(p => p.status === 'Activo').map(p =>
+          `<option value="${esc(p.name)}">${esc(p.name)} [${esc(p.classification)}]</option>`).join('');
+        if (editChk) tplSel.value = editChk.checklistName;
+        renderArea2DynamicQuestions(editChk?.workItems);
+      }
+
+      document.getElementById('select-condition').value = editChk ? (editChk.condicion || '') : '';
+      document.getElementById('select-operativity').value = editChk ? (editChk.operatividad || '') : '';
+      document.getElementById('input-obs-generales').value = editChk ? (editChk.obs || '') : '';
+    }
+
+    function cancelChecklistForm() {
+      stopCameraQRScanner();
+      switchMobileTab('inicio');
+    }
+
+    async function toggleCameraQRScanner() {
+      if (isScannerRunning) {
+        await stopCameraQRScanner();
+        return;
+      }
+      if (typeof Html5Qrcode === 'undefined') {
+        showMobToast('El lector QR no está disponible. Ingresa el código manualmente.', 'warning');
+        return;
+      }
+      const wrapper = document.getElementById('camera-scanner-wrapper');
+      wrapper.classList.remove('hidden');
+      document.getElementById('btn-camera-label').innerText = 'Iniciando…';
+
+      try {
+        html5QrScanner = new Html5Qrcode('qr-reader');
+        await html5QrScanner.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          decodedText => {
+            const cleanCode = decodedText.trim().toUpperCase();
+            if (navigator.vibrate) navigator.vibrate(120);
+            document.getElementById('input-qr-code').value = cleanCode;
+            onManualCodeTyped(cleanCode, true);
+            stopCameraQRScanner();
+          },
+          () => {}
+        );
+        isScannerRunning = true;
+        document.getElementById('btn-camera-label').innerText = 'Cámara activa';
+      } catch (err) {
+        wrapper.classList.add('hidden');
+        document.getElementById('btn-camera-label').innerText = 'Escanear QR con la cámara';
+        showMobToast('No se pudo abrir la cámara. Revisa los permisos o ingresa el código manualmente.', 'warning');
+      }
+    }
+
+    async function stopCameraQRScanner() {
+      document.getElementById('camera-scanner-wrapper')?.classList.add('hidden');
+      const lbl = document.getElementById('btn-camera-label');
+      if (lbl) lbl.innerText = 'Escanear QR con la cámara';
+      if (html5QrScanner && isScannerRunning) {
+        try {
+          await html5QrScanner.stop();
+          html5QrScanner.clear();
+        } catch (e) {}
+      }
+      isScannerRunning = false;
+    }
+
+    function onManualCodeTyped(rawVal, fromScanner = false) {
+      const clean = rawVal.trim().toUpperCase();
+      const found = appState.equipos.find(e => String(e.code).toUpperCase() === clean);
+      if (found) {
+        document.getElementById('select-equipment').value = found.code;
+        onEquipmentSelected(found.code);
+        if (fromScanner) showMobToast(`Equipo detectado: ${found.code} (${found.marca})`, 'success');
+      } else if (fromScanner) {
+        showMobToast(`El código "${clean}" no está en el catálogo del teléfono.`, 'warning');
+      }
+    }
+
+    function onEquipmentSelected(code, preselectTpl = null, existingWorkItems = null) {
+      const eq = appState.equipos.find(e => e.code === code);
+      if (!eq) return;
+      const codeInput = document.getElementById('input-qr-code');
+      if (codeInput.value.trim().toUpperCase() !== String(code).toUpperCase()) codeInput.value = code;
+      const cli = appState.clientes.find(c => c.razonSocial === eq.cliente);
+
+      document.getElementById('a1-fecha').innerText = localDateISO();
+      document.getElementById('a1-rut').innerText = cli?.rut || '-';
+      document.getElementById('a1-cliente').innerText = eq.cliente;
+      document.getElementById('a1-direccion').innerText = cli?.direccion || '-';
+      document.getElementById('a1-activo').innerText = eq.activo;
+      document.getElementById('a1-ubicacion').innerText = `${eq.ubicacion} / ${eq.zona}`;
+      document.getElementById('a1-equipo').innerText = `${eq.tipo} (${eq.marca})`;
+      document.getElementById('a1-tecnico').innerText = appState.currentUser?.nombre || 'Técnico';
+
+      const assigned = eq.checklistsAsignados || [];
+      const tplSel = document.getElementById('select-template');
+      tplSel.innerHTML = assigned.length === 0
+        ? '<option value="">(Sin checklists asignados a este equipo)</option>'
+        : assigned.map(name => {
+            const tplObj = appState.plantillas.find(p => p.name === name);
+            return `<option value="${esc(name)}">${esc(name)} [${esc(tplObj?.classification || 'Preventivo')}]</option>`;
+          }).join('');
+      if (preselectTpl && assigned.includes(preselectTpl)) tplSel.value = preselectTpl;
+      renderArea2DynamicQuestions(existingWorkItems);
+    }
+
+    function renderArea2DynamicQuestions(existingWorkItems = null) {
+      const tplName = document.getElementById('select-template').value;
+      const tplObj = appState.plantillas.find(p => p.name === tplName);
+      const container = document.getElementById('area2-questions-container');
+      const hint = document.getElementById('area2-hint');
+
+      if (!tplObj || !tplObj.questions || tplObj.questions.length === 0) {
+        container.innerHTML = '<p class="text-sm text-c3-text2">Detalla las actividades ejecutadas en las observaciones generales.</p>';
+        currentTplInfo = null;
+        hint.innerText = 'Protocolo técnico';
+        remapQuestionPhotos();
+        return;
+      }
+
+      hint.innerText = tplObj.classification === 'Preventivo' ? 'Solo los ítems "Realizado" van al PDF' : tplObj.classification;
+      currentTplInfo = { id: tplObj.id ?? null, name: tplObj.name, version: tplObj.version ?? null };
+      document.getElementById('form-template-banner')?.classList.add('hidden');
+
+      container.innerHTML = tplObj.questions.map((rawQ, idx) => {
+        const q = typeof rawQ === 'string'
+          ? { id: `Q-${idx}`, text: rawQ, type: 'Alternativa', alternatives: ['Realizado', 'No Realizado'], mandatoryImage: false }
+          : rawQ;
+        const qkey = `q-${idx}`;
+        const prev = existingWorkItems?.find(w => (w.questionId && w.questionId === q.id) || w.question === q.text);
+        const head = `
+          <div class="flex items-start justify-between gap-2">
+            <span class="text-sm font-semibold leading-snug">${idx + 1}. ${esc(q.text)}</span>
+            ${q.mandatoryImage ? pill('Foto obligatoria', 'warn', 'fa-camera') : ''}
+          </div>`;
+        const photoBlock = q.mandatoryImage ? `
+          <div class="space-y-2">
+            <label class="w-full h-11 border-[1.5px] border-dashed border-c3-text2/60 text-c3-text2 font-semibold text-sm rounded-xl flex items-center justify-center gap-2 cursor-pointer active:bg-c3-bg">
+              <i class="fa-solid fa-camera"></i><span>Foto de este ítem</span>
+              <input type="file" accept="image/*" multiple onchange="handleCompressedPhotosUpload(event, '${qkey}')" class="hidden">
+            </label>
+            <div class="q-photo-grid grid grid-cols-4 gap-2" data-qkey="${qkey}"></div>
+          </div>` : '';
+        const attrs = `data-qkey="${qkey}" data-qid="${esc(q.id || '')}" data-qtype="${esc(q.type)}" data-qtext="${esc(q.text)}" data-mandatory="${q.mandatoryImage ? 'true' : 'false'}"`;
+
+        if (q.type === 'Texto descriptivo') {
+          const val = prev?.answer || '';
+          return `
+            <div class="mob-q-item p-3.5 border border-c3-border rounded-xl space-y-2.5" ${attrs}>
+              ${head}
+              <textarea maxlength="500" rows="2" oninput="this.nextElementSibling.innerText = this.value.length + ' / 500'" placeholder="Respuesta (máx. 500 caracteres)…" class="mob-q-text-val w-full p-3 bg-white border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">${esc(val)}</textarea>
+              <div class="text-right text-xs font-mono text-c3-text2">${val.length} / 500</div>
+              ${photoBlock}
+            </div>`;
+        }
+
+        // Alternativas: ninguna viene marcada; el técnico debe elegir.
+        const alts = (q.alternatives && q.alternatives.length > 0) ? q.alternatives : ['Realizado', 'No Realizado', 'No Aplica'];
+        const chosen = prev?.answer ?? null;
+        return `
+          <div class="mob-q-item p-3.5 border border-c3-border rounded-xl space-y-2.5" ${attrs}>
+            ${head}
+            <div class="flex flex-wrap gap-2" role="radiogroup">
+              ${alts.map(alt => `
+                <label class="inline-flex items-center gap-2 min-h-11 px-3.5 rounded-xl border border-c3-border bg-white text-sm font-medium text-c3-text cursor-pointer has-[:checked]:border-c3-action has-[:checked]:bg-c3-soft has-[:checked]:text-c3-action has-[:checked]:font-semibold">
+                  <input type="radio" name="q-radio-${esc(q.id)}-${idx}" value="${esc(alt)}" ${chosen === alt ? 'checked' : ''} onchange="clearQuestionError(this)" class="w-4 h-4 accent-c3-action">
+                  <span>${esc(alt)}</span>
+                </label>`).join('')}
+            </div>
+            <p class="q-error hidden text-xs font-medium text-c3-errfg"></p>
+            ${photoBlock}
+          </div>`;
+      }).join('');
+
+      remapQuestionPhotos();
+    }
+
+    // Asocia cada foto a su pregunta (por texto) en la plantilla actual.
+    function remapQuestionPhotos() {
+      const blocks = Array.from(document.querySelectorAll('#area2-questions-container .mob-q-item'));
+      appState.draftPhotos.forEach(p => {
+        const b = p.question ? blocks.find(x => x.dataset.qtext === p.question && x.dataset.mandatory === 'true') : null;
+        p.qkey = b ? b.dataset.qkey : null;
+        if (!b) p.question = '';
+      });
+      renderDraftPhotosGrid();
+    }
+
+    function clearQuestionError(input) {
+      const block = input.closest('.mob-q-item');
+      block.classList.remove('border-c3-errfg');
+      block.classList.add('border-c3-border');
+      block.querySelector('.q-error')?.classList.add('hidden');
+    }
+
+    function markQuestionError(block, msg) {
+      block.classList.remove('border-c3-border');
+      block.classList.add('border-c3-errfg');
+      const e = block.querySelector('.q-error');
+      if (e) { e.innerText = msg; e.classList.remove('hidden'); }
+    }
+
+    // Respuestas actuales del Área 2, para no perderlas al recargar las preguntas.
+    function collectCurrentAnswers() {
+      return Array.from(document.querySelectorAll('#area2-questions-container .mob-q-item')).map(b => ({
+        questionId: b.dataset.qid || '',
+        question: b.dataset.qtext,
+        answer: b.dataset.qtype === 'Texto descriptivo'
+          ? (b.querySelector('.mob-q-text-val')?.value || '')
+          : (b.querySelector('input[type="radio"]:checked')?.value ?? null)
+      })).filter(a => a.answer !== null && a.answer !== '');
+    }
+
+    // ¿La plataforma C3 cambió la plantilla mientras el técnico la respondía?
+    function checkTemplateFreshness() {
+      const banner = document.getElementById('form-template-banner');
+      if (!banner || document.getElementById('tab-view-checklist').classList.contains('hidden') || !currentTplInfo) return;
+      const tpl = appState.plantillas.find(p => p.name === currentTplInfo.name);
+      const txt = document.getElementById('form-template-banner-text');
+      const btn = document.getElementById('form-template-banner-btn');
+      if (!tpl) {
+        txt.innerText = `La plataforma C3 desactivó o eliminó la plantilla «${currentTplInfo.name}». Puedes enviar el informe igual: quedará marcado para revisión en Visado.`;
+        btn.classList.add('hidden');
+        banner.classList.remove('hidden');
+      } else if (tpl.version != null && currentTplInfo.version != null && tpl.version !== currentTplInfo.version) {
+        txt.innerText = `La plataforma C3 actualizó «${tpl.name}» (versión ${tpl.version}). Carga la versión nueva: tus respuestas se mantienen en los ítems que no cambiaron.`;
+        btn.classList.remove('hidden');
+        banner.classList.remove('hidden');
+      }
+    }
+
+    function reloadQuestionsKeepingAnswers() {
+      const answers = collectCurrentAnswers();
+      renderArea2DynamicQuestions(answers);
+      showMobToast('Preguntas actualizadas con la versión vigente de la plataforma', 'success');
+    }
+
+    function toggleStateGuideHelper() {
+      document.getElementById('state-definitions-helper')?.classList.toggle('hidden');
+    }
+
+    // =========================================================================
+    // 7. FOTOS (1280 px JPEG) Y FIRMAS
+    // =========================================================================
+    function compressImageFile(file, maxWidth = 1280, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleCompressedPhotosUpload(event, qkey = null) {
+      const files = Array.from(event.target.files || []);
+      if (files.length === 0) return;
+
+      const available = 100 - appState.draftPhotos.length;
+      if (available <= 0) {
+        showMobToast('Límite de 100 fotografías alcanzado', 'warning');
+        return;
+      }
+      const block = qkey ? document.querySelector(`.mob-q-item[data-qkey="${qkey}"]`) : null;
+      const question = block ? block.dataset.qtext : '';
+
+      const batch = files.slice(0, available);
+      showMobToast(`Optimizando ${batch.length} fotografía(s)…`, 'info');
+      for (const f of batch) {
+        try {
+          const dataUrl = await compressImageFile(f, 1280, 0.78);
+          appState.draftPhotos.push({ id: randomHex(6), dataUrl, qkey, question });
+        } catch (err) {
+          console.error('Error comprimiendo imagen:', err);
+        }
+      }
+      if (block) clearQuestionError(block.querySelector('input') || block);
+      renderDraftPhotosGrid();
+      event.target.value = '';
+    }
+
+    function photoThumb(p) {
+      const src = p.dataUrl || p.url;
+      const inner = src
+        ? `<img src="${esc(src)}" class="w-full h-full object-cover" alt="" onerror="this.replaceWith(Object.assign(document.createElement('i'),{className:'fa-solid fa-image text-c3-text2'}))">`
+        : '<i class="fa-solid fa-image text-c3-text2"></i>';
+      return `
+        <div class="relative aspect-square rounded-lg overflow-hidden border border-c3-border bg-c3-bg flex items-center justify-center">
+          ${inner}
+          <button type="button" onclick="removeDraftPhoto('${esc(p.id)}')" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-c3-text/70 text-white text-xs flex items-center justify-center" aria-label="Quitar foto"><i class="fa-solid fa-xmark"></i></button>
+        </div>`;
+    }
+
+    function renderDraftPhotosGrid() {
+      document.getElementById('photos-counter').innerText = appState.draftPhotos.length;
+      document.getElementById('photos-grid').innerHTML = appState.draftPhotos.filter(p => !p.qkey).map(photoThumb).join('');
+      document.querySelectorAll('.q-photo-grid').forEach(grid => {
+        grid.innerHTML = appState.draftPhotos.filter(p => p.qkey === grid.dataset.qkey).map(photoThumb).join('');
+      });
+    }
+
+    function removeDraftPhoto(id) {
+      appState.draftPhotos = appState.draftPhotos.filter(p => p.id !== id);
+      renderDraftPhotosGrid();
+    }
+
+    function setupSignatureCanvas() {
+      const canvas = document.getElementById('sig-canvas');
+      if (!canvas) return;
+      sigCtx = canvas.getContext('2d');
+
+      const getCoords = e => {
+        const rect = canvas.getBoundingClientRect();
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: (cx - rect.left) * (canvas.width / rect.width), y: (cy - rect.top) * (canvas.height / rect.height) };
+      };
+      const start = e => {
+        if (e.touches) e.preventDefault();
+        isDrawing = true;
+        hasDrawnStroke = true;
+        const p = getCoords(e);
+        sigCtx.beginPath();
+        sigCtx.moveTo(p.x, p.y);
+      };
+      const move = e => {
+        if (!isDrawing) return;
+        if (e.touches) e.preventDefault();
+        const p = getCoords(e);
+        sigCtx.lineWidth = 2.6 * (window.devicePixelRatio || 1);
+        sigCtx.lineCap = 'round';
+        sigCtx.lineJoin = 'round';
+        sigCtx.strokeStyle = '#0B132B';
+        sigCtx.lineTo(p.x, p.y);
+        sigCtx.stroke();
+      };
+      const end = () => { isDrawing = false; };
+
+      canvas.addEventListener('mousedown', start);
+      canvas.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', end);
+      canvas.addEventListener('touchstart', start, { passive: false });
+      canvas.addEventListener('touchmove', move, { passive: false });
+      canvas.addEventListener('touchend', end);
+    }
+
+    function openSignatureModal() {
+      if (appState.draftSignatures.length >= 50) {
+        showMobToast('Límite de 50 firmas alcanzado', 'warning');
+        return;
+      }
+      document.getElementById('sig-name-input').value = '';
+      openModal('modal-signature');
+      // Ajusta la resolución del lienzo a la pantalla para que la firma no salga borrosa.
+      const canvas = document.getElementById('sig-canvas');
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      clearSigPad();
+    }
+
+    function clearSigPad() {
+      const canvas = document.getElementById('sig-canvas');
+      if (!canvas || !sigCtx) return;
+      sigCtx.clearRect(0, 0, canvas.width, canvas.height);
+      hasDrawnStroke = false;
+    }
+
+    function confirmAddSignature() {
+      const name = document.getElementById('sig-name-input').value.trim();
+      if (!name) { showMobToast('Escribe el nombre del firmante', 'warning'); return; }
+      if (!hasDrawnStroke) { showMobToast('Dibuja la firma en el recuadro', 'warning'); return; }
+      const canvas = document.getElementById('sig-canvas');
+      // Fondo blanco para que la firma se vea bien en el PDF.
+      const out = document.createElement('canvas');
+      out.width = canvas.width; out.height = canvas.height;
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, out.width, out.height);
+      ctx.drawImage(canvas, 0, 0);
+      appState.draftSignatures.push({ name, dataUrl: out.toDataURL('image/png') });
+      renderDraftSignaturesList();
+      closeModal('modal-signature');
+      showMobToast(`Firma de ${name} agregada`);
+    }
+
+    function renderDraftSignaturesList() {
+      document.getElementById('signatures-counter').innerText = appState.draftSignatures.length;
+      document.getElementById('signatures-list').innerHTML = appState.draftSignatures.map((s, idx) => `
+        <div class="flex items-center justify-between gap-2 pl-3.5 pr-1 min-h-11 border border-c3-border rounded-xl text-sm">
+          <span class="font-medium truncate"><i class="fa-solid fa-pen-nib text-c3-text2 mr-2"></i>${esc(s.name)}</span>
+          <button type="button" onclick="removeDraftSignature(${idx})" class="min-h-11 px-3 text-c3-errfg font-bold text-sm">Quitar</button>
+        </div>`).join('');
+    }
+
+    function removeDraftSignature(idx) {
+      appState.draftSignatures.splice(idx, 1);
+      renderDraftSignaturesList();
+    }
+
+    // =========================================================================
+    // 8. GUARDADO DEL CHECKLIST
+    // =========================================================================
+    async function handleChecklistSubmit(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-submit-checklist');
+      const mode = document.getElementById('chk-mode').value;
+      const editingId = document.getElementById('chk-editing-id').value;
+      const checklistName = document.getElementById('select-template').value;
+      const condicion = document.getElementById('select-condition').value;
+      const operatividad = document.getElementById('select-operativity').value;
+      const obs = document.getElementById('input-obs-generales').value.trim();
+
+      if (!checklistName) { showMobToast('Selecciona una plantilla de checklist válida', 'warning'); return; }
+
+      const isExpress = mode === 'express';
+      const expressData = isExpress ? {
+        razonSocial: document.getElementById('exp-razon').value.trim(),
+        direccion: document.getElementById('exp-direccion').value.trim(),
+        ubicacion: document.getElementById('exp-ubicacion').value.trim(),
+        tipoEquipo: document.getElementById('exp-tipo').value.trim(),
+        cantidadEquipos: parseInt(document.getElementById('exp-cantidad').value, 10) || 1
+      } : null;
+      if (isExpress && (!expressData.razonSocial || !expressData.direccion || !expressData.ubicacion || !expressData.tipoEquipo)) {
+        showMobToast('Completa todos los datos obligatorios de Cliente Express', 'warning');
+        return;
+      }
+
+      // Validación pregunta por pregunta: respuesta elegida y foto propia si es obligatoria.
+      const qBlocks = Array.from(document.querySelectorAll('#area2-questions-container .mob-q-item'));
+      qBlocks.forEach(b => clearQuestionError(b));
+      let firstInvalid = null;
+      const workItems = qBlocks.map(block => {
+        const qType = block.dataset.qtype;
+        const qText = block.dataset.qtext;
+        const mandatory = block.dataset.mandatory === 'true';
+        const hasOwnPhoto = appState.draftPhotos.some(p => p.qkey === block.dataset.qkey);
+        let answer = '', realizado = false, problem = '';
+
+        if (qType === 'Texto descriptivo') {
+          answer = block.querySelector('.mob-q-text-val')?.value.trim() || '';
+          realizado = answer.length > 0;
+        } else {
+          const radio = block.querySelector('input[type="radio"]:checked');
+          if (!radio) problem = 'Elige una respuesta.';
+          answer = radio ? radio.value : '';
+          realizado = POSITIVE_ANSWERS.includes(answer.trim().toLowerCase());
+        }
+        if (!problem && mandatory && !hasOwnPhoto) problem = 'Este ítem requiere al menos una foto propia.';
+
+        if (problem) {
+          markQuestionError(block, problem);
+          if (!block.querySelector('.q-error')) {
+            block.insertAdjacentHTML('beforeend', `<p class="q-error text-xs font-medium text-c3-errfg">${esc(problem)}</p>`);
+          }
+          firstInvalid = firstInvalid || block;
+        }
+        return { questionId: block.dataset.qid || '', question: qText, type: qType, answer, realizado, mandatoryImage: mandatory };
+      });
+
+      if (firstInvalid) {
+        firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showMobToast('Hay ítems del Área 2 sin completar', 'warning');
+        return;
+      }
+      if (!obs) { showMobToast('Escribe las observaciones técnicas generales', 'warning'); document.getElementById('input-obs-generales').focus(); return; }
+      if (!condicion || !operatividad) { showMobToast('Indica el estado y la operatividad del equipo', 'warning'); document.getElementById('select-condition').focus(); return; }
+
+      const tplObj = appState.plantillas.find(p => p.name === checklistName);
+      const equipCode = isExpress ? 'EXPRESS' : document.getElementById('select-equipment').value;
+      const chkId = editingId || newChecklistId(isExpress);
+
+      const payloadObj = {
+        id: chkId,
+        isExpress,
+        equipCode,
+        expressData,
+        checklistName,
+        classification: tplObj?.classification || 'Preventivo',
+        plantillaId: tplObj?.id ?? null,
+        plantillaVersion: tplObj?.version ?? null,
+        date: localDateISO(),
+        technician: appState.currentUser?.nombre || 'Técnico Climatres',
+        condicion,
+        operatividad,
+        obs,
+        workItems,
+        photos: appState.draftPhotos.map(({ qkey, ...p }) => ({ ...p })),
+        signatures: appState.draftSignatures.map(s => ({ ...s })),
+        visado: 'Pendiente',
+        rechazoMotivo: ''
+      };
+
+      btn.disabled = true;
+      try {
+        const existingIdx = appState.checklistHistory.findIndex(x => x.id === chkId);
+        if (existingIdx !== -1) appState.checklistHistory[existingIdx] = payloadObj;
+        else appState.checklistHistory.unshift(payloadObj);
+
+        appState.outboxQueue = appState.outboxQueue.filter(item => item.record.id !== chkId);
+        appState.outboxQueue.push({ type: 'upsertChecklist', record: payloadObj, createdAt: new Date().toISOString() });
+
+        await saveCatalogAndOutboxToIndexedDB();
+        refreshHomeBadgesAndCounts();
+        switchMobileTab('inicio');
+
+        if (appState.gasUrl && navigator.onLine) await syncAllPendingWithServer();
+        else showMobToast(`Informe ${chkId} guardado en el teléfono`, 'info');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // Guarda catálogo y bandeja cifrados. En el historial NO se duplican las fotos:
+    // las imágenes completas viven solo en la bandeja hasta que se suben.
+    async function saveCatalogAndOutboxToIndexedDB() {
+      const stripData = x => { const { dataUrl, ...rest } = x || {}; return rest; };
+      await C3OfflineDB.set('c3_catalog_cache', {
+        clientes: appState.clientes,
+        equipos: appState.equipos,
+        plantillas: appState.plantillas,
+        usuarios: appState.usuarios.map(sanitizeUser),
+        checklistHistory: appState.checklistHistory.map(c => ({
+          ...c,
+          photos: normalizePhotos(c.photos).map(stripData),
+          signatures: normalizeSignatures(c.signatures).map(stripData)
+        })),
+        ganttCorrectivos: appState.ganttCorrectivos,
+        ganttPreventivos: appState.ganttPreventivos,
+        preventivosHechos: appState.preventivosHechos
+      });
+      await C3OfflineDB.set('c3_outbox_queue', appState.outboxQueue);
+    }
+
+    // =========================================================================
+    // 9. SINCRONIZACIÓN CON GOOGLE APPS SCRIPT
+    // =========================================================================
+    async function postToServer(payload) {
+      const body = payload.action === 'login' ? payload : { ...payload, token: appState.token };
+      const res = await fetch(appState.gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (data && data.auth === false) {
+        await handleSessionExpired();
+        throw new Error('auth');
+      }
+      return data;
+    }
+
+    async function saveGasEndpointUrl() {
+      const url = document.getElementById('input-gas-url').value.trim();
+      appState.gasUrl = url;
+      evidenceMode = 'auto';
+      await C3OfflineDB.set('c3_gas_url', url);
+      updateNetworkStatusUI();
+      updateLoginModeHint();
+      // Al cambiar de servidor se pide ingresar con el usuario de la plataforma C3.
+      await setSessionToken('');
+      await handleMobileLogout();
+      document.getElementById('login-gas-url').value = url;
+      showMobToast(url ? 'URL guardada. Ingresa con tu usuario de la plataforma C3.' : 'Dirección borrada', 'info');
+    }
+
+    async function downloadCatalogFromServer(quiet = false) {
+      if (!appState.gasUrl) { if (!quiet) showMobToast('Configura primero la URL de la plataforma C3 en Nube', 'warning'); return; }
+      if (!navigator.onLine) { if (!quiet) showMobToast('Sin conexión. Se usa el catálogo guardado en el teléfono.', 'warning'); return; }
+
+      const icon = document.getElementById('sync-spin-icon');
+      icon?.classList.add('fa-spin');
+      try {
+        const data = await postToServer({ action: 'syncCatalog' });
+        if (data && data.ok && data.catalog) {
+          await markCatalogSynced();
+          await applyServerCatalog(data.catalog);
+          if (!quiet) showMobToast('Plantillas, equipos y órdenes actualizados desde la plataforma C3', 'success');
+        }
+      } catch (err) {
+        if (err.message !== 'auth' && !quiet) showMobToast('No se pudo conectar con la plataforma C3. Revisa la URL.', 'error');
+      } finally {
+        icon?.classList.remove('fa-spin');
+      }
+    }
+
+    // Lo que está en la bandeja (aún no subido) manda sobre lo que trae el servidor.
+    function mergePendingIntoCatalog() {
+      const pendingChk = appState.outboxQueue.filter(o => o.type === 'upsertChecklist').map(o => o.record);
+      const pendingIds = new Set(pendingChk.map(r => r.id));
+      appState.checklistHistory = [...pendingChk, ...appState.checklistHistory.filter(c => !pendingIds.has(c.id))];
+
+      const closedIds = new Set(appState.outboxQueue.filter(o => o.type === 'closeOrder').map(o => o.record.id));
+      appState.ganttCorrectivos.forEach(o => { if (closedIds.has(o.id)) o.estado = 'Cerrado'; });
+    }
+
+    async function applyServerCatalog(catalog) {
+      if (catalog.Mantenimiento_Clientes) appState.clientes = catalog.Mantenimiento_Clientes;
+      if (catalog.Mantenimiento_Equipos) appState.equipos = catalog.Mantenimiento_Equipos;
+      if (catalog.Mantenimiento_Plantillas) appState.plantillas = catalog.Mantenimiento_Plantillas;
+      if (catalog.Mantenimiento_Usuarios) appState.usuarios = catalog.Mantenimiento_Usuarios.map(sanitizeUser);
+      if (catalog.Mantenimiento_Checklists) appState.checklistHistory = catalog.Mantenimiento_Checklists;
+      if (catalog.Mantenimiento_Gantt_Corr) appState.ganttCorrectivos = catalog.Mantenimiento_Gantt_Corr;
+      if (catalog.Mantenimiento_Gantt_Prev) appState.ganttPreventivos = catalog.Mantenimiento_Gantt_Prev;
+      if (catalog.Preventivos_Hechos) appState.preventivosHechos = catalog.Preventivos_Hechos;
+      mergePendingIntoCatalog();
+      await saveCatalogAndOutboxToIndexedDB();
+      refreshHomeBadgesAndCounts();
+      if (!document.getElementById('tab-view-historial').classList.contains('hidden')) renderHistorialView();
+      if (!document.getElementById('tab-view-ordenes').classList.contains('hidden')) renderOrdenesView();
+      if (!document.getElementById('tab-view-preventivo').classList.contains('hidden')) renderPreventivoView();
+      checkTemplateFreshness();
+    }
+
+    // Evidencias pendientes de subir (fotos y firmas con imagen local y sin fileId).
+    function pendingEvidence(record) {
+      const fotos = normalizePhotos(record.photos);
+      record.photos = fotos;
+      record.signatures = normalizeSignatures(record.signatures);
+      return [
+        ...record.photos.map((p, i) => ({ obj: p, kind: 'foto', i })),
+        ...record.signatures.map((s, i) => ({ obj: s, kind: 'firma', i }))
+      ].filter(x => x.obj.dataUrl && !x.obj.fileId);
+    }
+
+    // Sube cada foto/firma en su propio envío (evita el límite de tamaño de Apps Script).
+    // Devuelve el modo con el que se debe enviar el informe: 'refs' o 'legacy'.
+    async function uploadEvidenceForRecord(record, onStep) {
+      if (evidenceMode === 'legacy') return 'legacy';
+      const items = pendingEvidence(record);
+      for (const x of items) {
+        const data = await postToServer({
+          action: 'uploadEvidence',
+          checklistId: record.id,
+          kind: x.kind,
+          index: x.i,
+          name: x.kind === 'firma' ? x.obj.name : `${record.id}_foto_${String(x.i + 1).padStart(3, '0')}.jpg`,
+          question: x.obj.question || '',
+          dataUrl: x.obj.dataUrl,
+          usuario: appState.currentUser?.nombre || 'App Móvil C3'
+        });
+        if (data && data.ok && data.fileId) {
+          x.obj.fileId = data.fileId;
+          x.obj.url = data.url || '';
+          delete x.obj.dataUrl;
+          evidenceMode = 'refs';
+          await C3OfflineDB.set('c3_outbox_queue', appState.outboxQueue); // guarda el avance
+          onStep && onStep();
+        } else if (evidenceMode === 'auto') {
+          // Codigo.gs aún no tiene 'uploadEvidence': se usa el envío antiguo.
+          evidenceMode = 'legacy';
+          console.warn('Servidor sin uploadEvidence; se usa envío antiguo.', data);
+          return 'legacy';
+        } else {
+          throw new Error((data && data.error) || 'No se pudo subir una evidencia');
+        }
+      }
+      return evidenceMode === 'legacy' ? 'legacy' : 'refs';
+    }
+
+    function recordForServer(record, mode) {
+      if (mode === 'legacy') {
+        return {
+          ...record,
+          photos: record.photos.map(p => p.dataUrl || p.url || ''),
+          signatures: record.signatures.map(s => ({ name: s.name, dataUrl: s.dataUrl || s.url || '' })),
+          evidenceFormat: 'base64'
+        };
+      }
+      return {
+        ...record,
+        photos: record.photos.map(p => ({ fileId: p.fileId || '', url: p.url || '', question: p.question || '' })),
+        signatures: record.signatures.map(s => ({ name: s.name, fileId: s.fileId || '', url: s.url || '' })),
+        evidenceFormat: 'drive'
+      };
+    }
+
+    async function syncAllPendingWithServer(quiet = false) {
+      if (!appState.gasUrl) {
+        if (appState.outboxQueue.length > 0 && !quiet) showMobToast('Guardado en el teléfono. Configura la URL de la plataforma C3 en Nube para subir.', 'info');
+        return;
+      }
+      if (!navigator.onLine) { if (!quiet) showMobToast('Sin internet. Los registros siguen guardados y cifrados en el teléfono.', 'warning'); return; }
+      if (isSyncing) return;
+      if (!appState.token) { if (!quiet) showMobToast('Ingresa con señal para conectar con la plataforma C3.', 'warning'); return; }
+      if (appState.outboxQueue.length === 0) { await downloadCatalogFromServer(quiet); return; }
+
+      isSyncing = true;
+      const progWrap = document.getElementById('sync-progress-wrapper');
+      const progBar = document.getElementById('sync-progress-bar');
+      const progPct = document.getElementById('sync-progress-pct');
+      const progLbl = document.getElementById('sync-progress-label');
+      const icon = document.getElementById('sync-spin-icon');
+      icon?.classList.add('fa-spin');
+      progWrap.classList.remove('hidden');
+
+      const queue = [...appState.outboxQueue];
+      const totalSteps = queue.reduce((n, it) => n + 1 + (it.type === 'upsertChecklist' && evidenceMode !== 'legacy' ? pendingEvidence(it.record).length : 0), 0) || 1;
+      let done = 0;
+      const step = label => {
+        done++;
+        const pct = Math.min(100, Math.round((done / totalSteps) * 100));
+        progBar.style.width = `${pct}%`;
+        progPct.innerText = `${pct}%`;
+        if (label) progLbl.innerText = label;
+      };
+
+      const failed = new Set();
+      for (let i = 0; i < queue.length; i++) {
+        const item = queue[i];
+        progLbl.innerText = `Subiendo ${i + 1} de ${queue.length}…`;
+        try {
+          let payload = item.record;
+          if (item.type === 'upsertChecklist') {
+            const mode = await uploadEvidenceForRecord(item.record, () => step(`Subiendo evidencias del informe ${i + 1} de ${queue.length}…`));
+            payload = recordForServer(item.record, mode);
+            if (mode === 'legacy' && JSON.stringify(payload).length > 20 * 1024 * 1024) {
+              showMobToast('Informe muy pesado para el servidor antiguo. Actualiza Codigo.gs (subida de fotos por separado).', 'warning');
+            }
+          }
+          const data = await postToServer({ action: item.type, record: payload, usuario: appState.currentUser?.nombre || 'App Móvil C3' });
+          if (!data || !data.ok) throw new Error((data && data.error) || 'Respuesta no válida');
+          if (data.observaciones && data.observaciones.length) {
+            showMobToast(`Informe ${item.record.id} recibido con observaciones: ${data.observaciones[0]}`, 'warning');
+          }
+
+          // Éxito: sale de la bandeja; el historial guarda solo referencias a las fotos.
+          appState.outboxQueue = appState.outboxQueue.filter(o => o !== item);
+          if (item.type === 'upsertChecklist') {
+            const h = appState.checklistHistory.find(c => c.id === item.record.id);
+            if (h) { h.photos = item.record.photos; h.signatures = item.record.signatures; }
+          }
+          step();
+        } catch (err) {
+          console.warn('Error sincronizando', item, err);
+          failed.add(item);
+          step();
+          if (err.message === 'auth') break;
+        }
+      }
+
+      await saveCatalogAndOutboxToIndexedDB();
+      refreshHomeBadgesAndCounts();
+      document.getElementById('config-outbox-count').innerText = appState.outboxQueue.length;
+      icon?.classList.remove('fa-spin');
+      isSyncing = false;
+      setTimeout(() => progWrap.classList.add('hidden'), 800);
+
+      if (failed.size === 0) showMobToast('Informes enviados a Visado en la plataforma C3', 'success');
+      else showMobToast(`${failed.size} registro(s) quedan pendientes; se reintentará`, 'warning');
+      if (appState.token) await downloadCatalogFromServer(true); // trae visados, plantillas y órdenes al día
+    }
+
+    // =========================================================================
+    // 10. HISTORIAL, VISTA PREVIA Y ÓRDENES
+    // =========================================================================
+    // ---- Historial: filtros por cliente, ubicación, zona, estado, tipo y fechas ----
+    const histF = { cliente: '', ubicacion: '', zona: '' };
+    function datosLugar(c) {
+      if (c.isExpress) return { cliente: c.expressData?.razonSocial || 'Cliente Express', ubicacion: c.expressData?.ubicacion || '', zona: '' };
+      const eq = appState.equipos.find(e => e.code === c.equipCode) || {};
+      return { cliente: eq.cliente || c.cliente || '', ubicacion: eq.ubicacion || '', zona: eq.zona || '' };
+    }
+    function llenarSelect(id, ph, valores, actual) {
+      const el = document.getElementById(id); if (!el) return;
+      const v = [...new Set(valores.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+      el.innerHTML = `<option value="">${ph}</option>` + v.map(x => `<option ${x === actual ? 'selected' : ''}>${esc(x)}</option>`).join('');
+    }
+    function histFiltro(k) {
+      histF[k] = document.getElementById('hist-f-' + k).value;
+      if (k === 'cliente') { histF.ubicacion = ''; histF.zona = ''; }
+      if (k === 'ubicacion') histF.zona = '';
+      renderHistorialView();
+    }
+    function limpiarFiltrosHistorial() {
+      histF.cliente = histF.ubicacion = histF.zona = '';
+      ['hist-buscar', 'hist-desde', 'hist-hasta'].forEach(id => { document.getElementById(id).value = ''; });
+      document.getElementById('filter-historial-estado').value = 'todos';
+      document.getElementById('hist-f-tipo').value = '';
+      renderHistorialView();
+    }
+    function historialFiltrado() {
+      const est = document.getElementById('filter-historial-estado').value;
+      const tipo = document.getElementById('hist-f-tipo').value;
+      const q = document.getElementById('hist-buscar').value.trim().toLowerCase();
+      const d1 = document.getElementById('hist-desde').value, d2 = document.getElementById('hist-hasta').value;
+      return appState.checklistHistory.filter(c => {
+        const l = datosLugar(c);
+        if (histF.cliente && l.cliente !== histF.cliente) return false;
+        if (histF.ubicacion && l.ubicacion !== histF.ubicacion) return false;
+        if (histF.zona && l.zona !== histF.zona) return false;
+        if (est !== 'todos' && (c.visado || 'Pendiente') !== est) return false;
+        if (tipo && c.classification !== tipo) return false;
+        if (d1 && String(c.date) < d1) return false;
+        if (d2 && String(c.date) > d2) return false;
+        if (q && ![c.id, c.equipCode, c.checklistName, l.cliente].some(x => String(x || '').toLowerCase().includes(q))) return false;
+        return true;
+      }).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    }
+    function renderHistorialView() {
+      const todos = appState.checklistHistory.map(c => ({ c, l: datosLugar(c) }));
+      llenarSelect('hist-f-cliente', 'Todos los clientes', todos.map(x => x.l.cliente), histF.cliente);
+      const t1 = todos.filter(x => !histF.cliente || x.l.cliente === histF.cliente);
+      llenarSelect('hist-f-ubicacion', 'Ubicación', t1.map(x => x.l.ubicacion), histF.ubicacion);
+      const t2 = t1.filter(x => !histF.ubicacion || x.l.ubicacion === histF.ubicacion);
+      llenarSelect('hist-f-zona', 'Zona', t2.map(x => x.l.zona), histF.zona);
+      const tipoSel = document.getElementById('hist-f-tipo'), tipoAct = tipoSel.value;
+      llenarSelect('hist-f-tipo', 'Todo tipo', appState.checklistHistory.map(c => c.classification), tipoAct);
+      renderHistorialLista();
+    }
+    function renderHistorialLista() {
+      const list = historialFiltrado();
+      const container = document.getElementById('historial-cards-list');
+      document.getElementById('hist-contador').innerText = `${list.length} informe${list.length === 1 ? '' : 's'}`;
+
+      if (list.length === 0) {
+        container.innerHTML = '<div class="p-8 text-center bg-white border border-c3-border rounded-xl text-sm text-c3-text2">No hay informes con estos filtros.</div>';
+        return;
+      }
+
+      container.innerHTML = list.map(c => {
+        const isRej = c.visado === 'Rechazado';
+        const isPendingSync = appState.outboxQueue.some(o => o.record.id === c.id);
+        const status = isRej ? pill('Devuelto', 'err') : c.visado === 'Aprobado' ? pill('Aprobado', 'ok') : pill('Pendiente visado', 'warn');
+        const nPhotos = (c.photos || []).length;
+        const l = datosLugar(c);
+        return `
+          <div class="bg-white border border-c3-border rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-xs text-c3-text2 truncate">${esc(c.id)} · ${esc(c.isExpress ? 'Express' : c.equipCode)}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${isPendingSync ? pill('Sin subir', 'neutral', 'fa-cloud-arrow-up') : ''}
+                ${status}
+              </div>
+            </div>
+            <h4 class="text-[15px] font-semibold leading-snug">${esc(c.checklistName)}</h4>
+            <p class="text-[13px] text-c3-text2">${esc(l.cliente)}${l.ubicacion ? ' · ' + esc(l.ubicacion) : ''}${l.zona ? ' / ' + esc(l.zona) : ''}</p>
+            <p class="text-[13px] text-c3-text2">${esc(c.date)} · ${esc(c.condicion)} (${esc(c.operatividad)}) · ${nPhotos} foto${nPhotos === 1 ? '' : 's'}</p>
+            ${isRej ? `
+              <div class="p-3 bg-c3-bg rounded-xl text-[13px]">
+                <span class="font-bold text-c3-errfg">Motivo del rechazo:</span> <span class="text-c3-text">${esc(c.rechazoMotivo)}</span>
+              </div>` : ''}
+            <div class="flex gap-2 pt-1">
+              ${isRej ? `<button type="button" onclick="editRejectedReport('${esc(c.id)}')" class="flex-1 h-11 bg-c3-action active:bg-c3-pressed text-white font-bold text-sm rounded-xl"><i class="fa-solid fa-pen-to-square mr-1.5"></i>Corregir</button>` : ''}
+              <button type="button" onclick="openReport3AreasPreview('${esc(c.id)}')" class="flex-1 h-11 border-[1.5px] border-c3-action text-c3-action bg-white font-bold text-sm rounded-xl"><i class="fa-solid fa-eye mr-1.5"></i>Ver</button>
+              <button type="button" onclick="descargarInformePDF('${esc(c.id)}')" class="flex-1 h-11 border-[1.5px] border-c3-action text-c3-action bg-white font-bold text-sm rounded-xl"><i class="fa-solid fa-file-pdf mr-1.5"></i>PDF</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // ---- PDF (se generan en el teléfono, sin conexión) ----
+    let logoDataUrl = null;
+    async function cargarLogo() {
+      if (logoDataUrl) return logoDataUrl;
+      try {
+        const blob = await (await fetch('icons/logo-climatres-blanco.png')).blob();
+        logoDataUrl = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+      } catch (e) { logoDataUrl = ''; }
+      return logoDataUrl;
+    }
+    function nuevoPDF(titulo, subtitulo) {
+      if (!window.jspdf) throw new Error('pdf');
+      const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'letter' });
+      const W = doc.internal.pageSize.getWidth();
+      doc.setFillColor(5, 10, 48); doc.rect(0, 0, W, 26, 'F');
+      if (logoDataUrl) doc.addImage(logoDataUrl, 'PNG', 14, 7, 42, 5.5);
+      doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
+      doc.text(titulo, 14, 20);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
+      doc.text(subtitulo, W - 14, 20, { align: 'right' });
+      doc.setTextColor(11, 19, 43);
+      return doc;
+    }
+    function piePDF(doc) {
+      const n = doc.getNumberOfPages(), W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+      for (let i = 1; i <= n; i++) {
+        doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(90, 101, 125);
+        doc.text(`Climatres · Plataforma C3 · Generado ${localDateISO()} por ${appState.currentUser?.nombre || ''}`, 14, H - 8);
+        doc.text(`Página ${i} de ${n}`, W - 14, H - 8, { align: 'right' });
+      }
+    }
+    async function guardarPDF(doc, nombre) {
+      const blob = doc.output('blob');
+      const file = new File([blob], nombre, { type: 'application/pdf' });
+      // En el teléfono se ofrece compartir (WhatsApp, correo, Drive); si no, se descarga.
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: nombre }); return; } catch (e) { if (e.name === 'AbortError') return; }
+      }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre;
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    }
+    async function descargarInformePDF(chkId) {
+      const c = appState.checklistHistory.find(x => x.id === chkId); if (!c) return;
+      try {
+        await cargarLogo();
+        const l = datosLugar(c);
+        const eq = appState.equipos.find(e => e.code === c.equipCode) || {};
+        const cli = appState.clientes.find(x => x.razonSocial === l.cliente) || {};
+        const doc = nuevoPDF('INFORME TÉCNICO', `${c.id} · ${c.date}`);
+        const cab = { fillColor: [5, 10, 48], textColor: 255, fontStyle: 'bold', fontSize: 8.5 };
+        const sec = (y, t) => { doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(0, 112, 192); doc.text(t, 14, y); doc.setTextColor(11, 19, 43); return y + 2; };
+        let y = sec(34, 'Área 1 · Antecedentes generales');
+        doc.autoTable({ startY: y, theme: 'grid', styles: { fontSize: 8.5, cellPadding: 1.8 }, columnStyles: { 0: { fontStyle: 'bold', fillColor: [244, 247, 250], cellWidth: 38 } },
+          body: [['Cliente', l.cliente], ['RUT', cli.rut || c.expressData?.rut || '-'], ['Dirección', cli.direccion || c.expressData?.direccion || '-'],
+            ['Ubicación / zona', [l.ubicacion, l.zona].filter(Boolean).join(' / ') || '-'],
+            ['Equipo', c.isExpress ? (c.expressData?.tipoEquipo || 'Express') : `${c.equipCode} · ${[eq.tipo, eq.marca, eq.modelo, eq.capacidad].filter(Boolean).join(' · ')}`],
+            ['Checklist', `${c.checklistName} (${c.classification || '-'})`], ['Técnico', c.technician || '-'], ['Fecha', c.date], ['Estado de visado', c.visado || 'Pendiente']] });
+        y = sec(doc.lastAutoTable.finalY + 8, 'Área 2 · Detalle del trabajo');
+        doc.autoTable({ startY: y, theme: 'grid', headStyles: cab, styles: { fontSize: 8.5, cellPadding: 1.8 }, columnStyles: { 1: { cellWidth: 70 } },
+          head: [['Actividad', 'Respuesta']], body: (c.workItems || []).map(w => [w.question, w.answer || (w.realizado ? 'Realizado' : '—')]) });
+        y = doc.lastAutoTable.finalY + 6;
+        doc.setFontSize(8.5); doc.setFont('helvetica', 'bold'); doc.text('Observaciones:', 14, y);
+        doc.setFont('helvetica', 'normal'); const obs = doc.splitTextToSize(c.obs || '—', 182); doc.text(obs, 14, y + 4.5);
+        y = sec(y + 8 + obs.length * 4, 'Área 3 · Estado y evidencia');
+        doc.autoTable({ startY: y, theme: 'grid', styles: { fontSize: 8.5, cellPadding: 1.8 }, columnStyles: { 0: { fontStyle: 'bold', fillColor: [244, 247, 250], cellWidth: 38 } },
+          body: [['Condición', c.condicion || '-'], ['Operatividad', c.operatividad || '-'], ['Evidencia', `${(c.photos || []).length} foto(s) · ${(c.signatures || []).length} firma(s)`]].concat(c.rechazoMotivo ? [['Motivo de devolución', c.rechazoMotivo]] : []) });
+        // Fotos y firmas disponibles en el teléfono (las ya subidas están en el PDF oficial de la plataforma)
+        const pendiente = appState.outboxQueue.find(o => o.type === 'upsertChecklist' && o.record.id === c.id);
+        const fotos = normalizePhotos((pendiente || {}).record?.photos || c.photos).map(p => p.dataUrl ? p : (String(p.url || '').startsWith('data:') ? { ...p, dataUrl: p.url } : p)).filter(p => p.dataUrl);
+        const firmas = normalizeSignatures((pendiente || {}).record?.signatures || c.signatures).map(s => s.dataUrl ? s : (String(s.url || '').startsWith('data:') ? { ...s, dataUrl: s.url } : s)).filter(s => s.dataUrl);
+        y = doc.lastAutoTable.finalY + 6;
+        const H = doc.internal.pageSize.getHeight();
+        if (fotos.length) {
+          if (y > H - 70) { doc.addPage(); y = 20; }
+          y = sec(y, 'Registro fotográfico'); y += 2; let x = 14;
+          for (const f of fotos) { if (x > 150) { x = 14; y += 47; } if (y > H - 60) { doc.addPage(); y = 20; x = 14; } try { doc.addImage(f.dataUrl, 'JPEG', x, y, 58, 43); } catch (e) {} x += 62; }
+          y += 50;
+        }
+        if (firmas.length) {
+          if (y > H - 50) { doc.addPage(); y = 20; }
+          y = sec(y, 'Firmas'); y += 2; let x = 14;
+          for (const f of firmas) { try { doc.addImage(f.dataUrl, 'PNG', x, y, 55, 22); } catch (e) {} doc.setFontSize(8); doc.text(f.name || '', x, y + 26); x += 62; }
+        }
+        piePDF(doc);
+        await guardarPDF(doc, `Informe ${c.id}.pdf`);
+      } catch (e) { console.warn(e); showMobToast('No se pudo generar el PDF', 'error'); }
+    }
+    async function descargarResumenHistorialPDF() {
+      const list = historialFiltrado();
+      if (!list.length) { showMobToast('No hay informes con estos filtros', 'warning'); return; }
+      try {
+        await cargarLogo();
+        const filtros = [histF.cliente, histF.ubicacion, histF.zona, document.getElementById('hist-f-tipo').value,
+          document.getElementById('hist-desde').value && 'desde ' + document.getElementById('hist-desde').value,
+          document.getElementById('hist-hasta').value && 'hasta ' + document.getElementById('hist-hasta').value].filter(Boolean).join(' · ') || 'Todos los informes';
+        const doc = nuevoPDF('RESUMEN DE INFORMES', `${appState.currentUser?.nombre || ''} · ${list.length} informe(s)`);
+        doc.setFontSize(8.5); doc.setTextColor(90, 101, 125); doc.text('Filtros: ' + filtros, 14, 33); doc.setTextColor(11, 19, 43);
+        const ap = list.filter(c => c.visado === 'Aprobado').length, de = list.filter(c => c.visado === 'Rechazado').length;
+        doc.text(`Aprobados: ${ap}   ·   Pendientes de visado: ${list.length - ap - de}   ·   Devueltos: ${de}`, 14, 38);
+        doc.autoTable({ startY: 42, theme: 'striped', headStyles: { fillColor: [5, 10, 48], fontSize: 8 }, styles: { fontSize: 7.6, cellPadding: 1.6 },
+          head: [['Fecha', 'Informe', 'Cliente', 'Ubicación / zona', 'Equipo', 'Checklist', 'Condición', 'Visado']],
+          body: list.map(c => { const l = datosLugar(c); return [c.date, c.id, l.cliente, [l.ubicacion, l.zona].filter(Boolean).join(' / '), c.isExpress ? 'Express' : c.equipCode, c.checklistName, `${c.condicion || ''}${c.operatividad === 'No Operativo' ? ' (detenido)' : ''}`, c.visado || 'Pendiente']; }) });
+        piePDF(doc);
+        await guardarPDF(doc, `Informes ${appState.currentUser?.nombre || 'tecnico'} ${localDateISO()}.pdf`);
+      } catch (e) { console.warn(e); showMobToast('No se pudo generar el PDF', 'error'); }
+    }
+
+    // ---- Preventivo: equipos programados por la Carta Gantt de la plataforma ----
+    const MESES_ES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+    const prevF = { cliente: '', ubicacion: '', zona: '', estado: 'pend' };
+    const mesActualKey = () => localDateISO().slice(0, 7);
+    function preventivosDelMes(key) {
+      const m = Number(key.slice(5, 7)) - 1;
+      const out = [];
+      (appState.ganttPreventivos || []).forEach(plan => {
+        const per = Number(plan.periodicidadMeses) || 1, ini = Number(plan.mesInicio) || 0;
+        if (m < ini || (m - ini) % per !== 0) return;
+        appState.equipos.filter(eq => eq.cliente === plan.cliente && (!plan.filterUbicacion || eq.ubicacion === plan.filterUbicacion)
+          && eq.estadoRegistro !== 'Inactivo').forEach(eq => {
+          if (out.some(x => x.eq.code === eq.code)) return;
+          const hechos = (appState.preventivosHechos || []).concat(appState.checklistHistory.filter(c => /prevent/i.test(c.classification || '') && !c.isExpress)
+            .map(c => ({ id: c.id, equipCode: c.equipCode, date: c.date, technician: c.technician, visado: c.visado })))
+            .filter(h => h.equipCode === eq.code && String(h.date).slice(0, 7) === key && h.visado !== 'Rechazado')
+            .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+          out.push({ eq, plan, hecho: hechos[0] || null });
+        });
+      });
+      return out;
+    }
+    function prevFiltro(k) {
+      prevF[k] = document.getElementById('prev-f-' + k).value;
+      if (k === 'cliente') { prevF.ubicacion = ''; prevF.zona = ''; }
+      if (k === 'ubicacion') prevF.zona = '';
+      renderPreventivoView();
+    }
+    function prevEstado(e) { prevF.estado = e; renderPreventivoView(); }
+    function renderPreventivoView() {
+      const sel = document.getElementById('prev-mes');
+      const anio = localDateISO().slice(0, 4);
+      const actual = sel.value || mesActualKey();
+      sel.innerHTML = MESES_ES.map((n, i) => { const k = `${anio}-${pad2(i + 1)}`; return `<option value="${k}" ${k === actual ? 'selected' : ''}>${n} ${anio}</option>`; }).join('');
+      const todos = preventivosDelMes(sel.value);
+      llenarSelect('prev-f-cliente', 'Todos los clientes', todos.map(x => x.eq.cliente), prevF.cliente);
+      const t1 = todos.filter(x => !prevF.cliente || x.eq.cliente === prevF.cliente);
+      llenarSelect('prev-f-ubicacion', 'Ubicación', t1.map(x => x.eq.ubicacion), prevF.ubicacion);
+      const t2 = t1.filter(x => !prevF.ubicacion || x.eq.ubicacion === prevF.ubicacion);
+      llenarSelect('prev-f-zona', 'Zona', t2.map(x => x.eq.zona), prevF.zona);
+      const t3 = t2.filter(x => !prevF.zona || x.eq.zona === prevF.zona);
+      const hechos = t3.filter(x => x.hecho).length;
+      document.getElementById('prev-resumen').innerHTML = [['Programados', t3.length, 'text-c3-text'], ['Pendientes', t3.length - hechos, 'text-c3-warnfg'], ['Realizados', hechos, 'text-c3-okfg']]
+        .map(([t, n, c]) => `<div class="bg-white border border-c3-border rounded-xl p-3 text-center"><div class="text-xl font-bold ${c}">${n}</div><div class="text-[11px] text-c3-text2">${t}</div></div>`).join('');
+      document.querySelectorAll('[data-prev-est]').forEach(b => { const on = b.dataset.prevEst === prevF.estado; b.classList.toggle('bg-c3-action', on); b.classList.toggle('text-white', on); b.classList.toggle('text-c3-text2', !on); b.setAttribute('aria-selected', on); });
+      const lista = t3.filter(x => prevF.estado === 'todos' || (prevF.estado === 'hecho' ? x.hecho : !x.hecho))
+        .sort((a, b) => (a.eq.cliente + a.eq.ubicacion + a.eq.zona + a.eq.code).localeCompare(b.eq.cliente + b.eq.ubicacion + b.eq.zona + b.eq.code, 'es'));
+      const cont = document.getElementById('prev-lista');
+      if (!appState.ganttPreventivos.length) { cont.innerHTML = '<div class="p-8 text-center bg-white border border-c3-border rounded-xl text-sm text-c3-text2">Aún no hay Carta Gantt preventiva. Toca "Sincronizar" para traerla desde la plataforma C3.</div>'; return; }
+      if (!lista.length) { cont.innerHTML = `<div class="p-8 text-center bg-white border border-c3-border rounded-xl text-sm text-c3-text2">${prevF.estado === 'pend' && t3.length ? 'Todos los preventivos de este mes están realizados.' : 'No hay equipos programados con estos filtros.'}</div>`; return; }
+      let grupo = '';
+      cont.innerHTML = lista.map(x => {
+        const g = `${x.eq.cliente} · ${x.eq.ubicacion}`;
+        const cab = g !== grupo ? `<p class="pt-1 text-xs font-bold text-c3-text2 uppercase tracking-wide">${esc(g)}</p>` : '';
+        grupo = g;
+        const h = x.hecho;
+        return cab + `
+          <div class="bg-white border border-c3-border rounded-xl p-4 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-sm font-semibold">${esc(x.eq.code)}</span>
+              ${h ? pill(h.visado === 'Aprobado' ? 'Realizado' : 'Realizado · en visado', 'ok', 'fa-circle-check') : pill('Pendiente', 'warn')}
+            </div>
+            <p class="text-[15px] font-semibold leading-snug">${esc(x.eq.tipo)} · ${esc(x.eq.marca)}</p>
+            <p class="text-[13px] text-c3-text2">Zona: ${esc(x.eq.zona || '-')}${x.eq.capacidad ? ' · ' + esc(x.eq.capacidad) : ''}</p>
+            ${h ? `<p class="text-[13px] text-c3-text"><i class="fa-solid fa-user-check text-c3-okfg mr-1"></i>${esc(h.technician || '—')} · ${esc(String(h.date).split('-').reverse().join('-'))}</p>`
+                : `<button type="button" onclick="iniciarPreventivo('${esc(x.eq.code)}')" class="w-full h-11 mt-1 bg-c3-action active:bg-c3-pressed text-white font-bold text-sm rounded-xl"><i class="fa-solid fa-clipboard-check mr-1.5"></i>Hacer preventivo</button>`}
+          </div>`;
+      }).join('');
+    }
+    function iniciarPreventivo(code) {
+      const eq = appState.equipos.find(e => e.code === code); if (!eq) return;
+      startChecklistFlow('qr');
+      const tpl = (eq.checklistsAsignados || []).find(n => /prevent/i.test((appState.plantillas.find(p => p.name === n) || {}).classification || n));
+      document.getElementById('input-qr-code').value = code;
+      document.getElementById('select-equipment').value = code;
+      onEquipmentSelected(code, tpl || null);
+    }
+
+    function editRejectedReport(chkId) {
+      const chk = appState.checklistHistory.find(x => x.id === chkId);
+      if (!chk) return;
+      startChecklistFlow(chk.isExpress ? 'express' : 'qr', chk);
+    }
+
+    function openReport3AreasPreview(chkId) {
+      const c = appState.checklistHistory.find(x => x.id === chkId);
+      if (!c) return;
+      document.getElementById('preview-modal-title').innerText = `${c.id} · ${c.checklistName}`;
+      const section = (title, body) => `
+        <div class="p-3.5 border border-c3-border rounded-xl space-y-1.5">
+          <span class="text-xs font-bold text-c3-text2">${title}</span>${body}
+        </div>`;
+      document.getElementById('preview-modal-body').innerHTML =
+        section('Área 1 · Antecedentes', `
+          <p><span class="text-c3-text2">Fecha:</span> ${esc(c.date)} · <span class="text-c3-text2">Técnico:</span> ${esc(c.technician)}</p>
+          <p><span class="text-c3-text2">Destino:</span> ${esc(c.isExpress ? c.expressData?.razonSocial : c.equipCode)}</p>`) +
+        section('Área 2 · Detalle del trabajo', `
+          <ul class="space-y-1.5">
+            ${(c.workItems || []).map(w => w.type === 'Texto descriptivo'
+              ? `<li><span class="font-medium">${esc(w.question)}</span><br><span class="text-c3-text2">${esc(w.answer || '—')}</span></li>`
+              : `<li class="flex gap-2 items-start">${pill(w.answer || '—', w.realizado ? 'ok' : 'neutral')}<span>${esc(w.question)}</span></li>`).join('')}
+          </ul>
+          <p class="pt-2 border-t border-c3-border"><span class="text-c3-text2">Observaciones:</span> ${esc(c.obs)}</p>`) +
+        section('Área 3 · Estado y evidencia', `
+          <p><span class="text-c3-text2">Estado:</span> ${esc(c.condicion)} · <span class="text-c3-text2">Operatividad:</span> ${esc(c.operatividad)}</p>
+          <p><span class="text-c3-text2">Evidencia:</span> ${(c.photos || []).length} foto(s) · ${(c.signatures || []).length} firma(s)</p>`);
+      openModal('modal-report-preview');
+    }
+
+    function renderOrdenesView() {
+      const container = document.getElementById('ordenes-cards-list');
+      if (appState.ganttCorrectivos.length === 0) {
+        container.innerHTML = '<div class="p-8 text-center bg-white border border-c3-border rounded-xl text-sm text-c3-text2">Sin órdenes puntuales asignadas.</div>';
+        return;
+      }
+      container.innerHTML = appState.ganttCorrectivos.map(ord => {
+        const isClosed = ord.estado === 'Cerrado';
+        return `
+          <div class="bg-white border border-c3-border rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              ${pill(ord.tipo, ord.tipo === 'Emergencia' ? 'err' : 'info')}
+              <span class="font-mono text-xs text-c3-text2">${esc(ord.fechaHora)}</span>
+            </div>
+            <h4 class="text-[15px] font-semibold leading-snug">${esc(ord.ubicacion)}</h4>
+            ${ord.codigoLevantamiento ? `<span class="inline-block font-mono text-xs text-c3-text2">Cód. lev.: ${esc(ord.codigoLevantamiento)}</span>` : ''}
+            <p class="text-sm text-c3-text2 leading-snug">${esc(ord.descripcion)}</p>
+            <div class="pt-1">
+              ${isClosed
+                ? `<div class="flex items-center gap-2 text-sm text-c3-text2">${pill('Cerrado', 'ok', 'fa-circle-check')}Trabajo cerrado en terreno</div>`
+                : `<button type="button" onclick="closeOrderInMobile(${Number(ord.id)})" class="w-full h-11 border-[1.5px] border-c3-action text-c3-action bg-white font-bold text-sm rounded-xl"><i class="fa-solid fa-check-double mr-1.5"></i>Cerrar trabajo</button>`}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function closeOrderInMobile(orderId) {
+      const ord = appState.ganttCorrectivos.find(o => o.id === orderId);
+      if (!ord) return;
+      ord.estado = 'Cerrado';
+      appState.outboxQueue.push({ type: 'closeOrder', record: ord, createdAt: new Date().toISOString() });
+
+      await saveCatalogAndOutboxToIndexedDB();
+      refreshHomeBadgesAndCounts();
+      renderOrdenesView();
+
+      if (appState.gasUrl && navigator.onLine) await syncAllPendingWithServer();
+      else showMobToast('Orden cerrada sin conexión; se sincronizará al conectar', 'info');
+    }
+  </script>
+</body>
+</html>
