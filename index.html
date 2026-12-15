@@ -5,6 +5,8 @@
   <!-- Zoom permitido (accesibilidad). Los inputs usan 16 px para que iOS no haga zoom automático al enfocarlos. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#050A30">
+  <!-- "only light": evita que Chrome en Android oscurezca la app por su cuenta -->
+  <meta name="color-scheme" content="only light">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -20,10 +22,11 @@
   <link rel="stylesheet" href="c3.css">
   <link rel="stylesheet" href="all.min.css">
   <script>
-    // Tema: el que eligió la persona; si nunca eligió, el del teléfono.
-    (function () { var t = null; try { t = localStorage.getItem('c3_tema'); } catch (e) {}
-      if (!t) t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'oscuro' : 'claro';
-      document.documentElement.setAttribute('data-tema', t); })();
+    // Tema: siempre blanco, salvo que el técnico elija la pantalla oscura con el botón de la luna.
+    (function () { var t = null; try { t = localStorage.getItem('c3_tema_v2'); localStorage.removeItem('c3_tema'); } catch (e) {}
+      if (t !== 'oscuro') t = 'claro';
+      document.documentElement.setAttribute('data-tema', t);
+      var m = document.querySelector('meta[name="color-scheme"]'); if (m) m.setAttribute('content', t === 'oscuro' ? 'dark' : 'only light'); })();
   </script>
   <script src="config.js"></script>
   <script src="html5-qrcode.min.js" defer></script>
@@ -936,7 +939,8 @@
     function alternarTema() {
       const nuevo = document.documentElement.getAttribute('data-tema') === 'oscuro' ? 'claro' : 'oscuro';
       document.documentElement.setAttribute('data-tema', nuevo);
-      try { localStorage.setItem('c3_tema', nuevo); } catch (e) {}
+      try { localStorage.setItem('c3_tema_v2', nuevo); } catch (e) {}
+      document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', nuevo === 'oscuro' ? 'dark' : 'only light');
       pintarBotonTema();
     }
     document.addEventListener('DOMContentLoaded', pintarBotonTema);
