@@ -19,6 +19,12 @@
   <!-- Todo local: funciona sin conexión una vez instalada (ver sw.js) -->
   <link rel="stylesheet" href="c3.css">
   <link rel="stylesheet" href="all.min.css">
+  <script>
+    // Tema: el que eligió la persona; si nunca eligió, el del teléfono.
+    (function () { var t = null; try { t = localStorage.getItem('c3_tema'); } catch (e) {}
+      if (!t) t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'oscuro' : 'claro';
+      document.documentElement.setAttribute('data-tema', t); })();
+  </script>
   <script src="config.js"></script>
   <script src="html5-qrcode.min.js" defer></script>
   <script src="jspdf.umd.min.js" defer></script>
@@ -34,21 +40,21 @@
       <div class="max-w-md mx-auto text-center">
         <h1 class="m-0"><img src="logo-climatres-blanco.png" alt="Climatres" class="h-8 w-auto mx-auto"></h1>
         <p class="mt-3 text-base font-semibold">App de terreno</p>
-        <p class="mt-1 text-sm text-c3-disabled">Checklists, QR y órdenes de trabajo</p>
+        <p class="mt-1 text-sm text-[#CBD5E1]">Checklists, QR y órdenes de trabajo</p>
       </div>
     </div>
 
     <div class="flex-1 px-5 -mt-10 pb-8">
-      <div class="max-w-md mx-auto bg-white border border-c3-border rounded-xl p-5 space-y-4">
+      <div class="max-w-md mx-auto bg-c3-surface border border-c3-border rounded-xl p-5 space-y-4">
         <form onsubmit="handleMobileLogin(event)" class="space-y-4" autocomplete="on">
           <div>
             <label for="login-email" class="block text-xs font-medium text-c3-text2 mb-1.5">Correo institucional</label>
-            <input type="email" id="login-email" required autocomplete="username" inputmode="email" placeholder="nombre@climatres.cl" class="w-full h-12 px-3.5 bg-white border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+            <input type="email" id="login-email" required autocomplete="username" inputmode="email" placeholder="nombre@climatres.cl" class="w-full h-12 px-3.5 bg-c3-surface border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
           </div>
 
           <div>
             <label for="login-pass" class="block text-xs font-medium text-c3-text2 mb-1.5">Contraseña</label>
-            <input type="password" id="login-pass" required autocomplete="current-password" placeholder="••••••••" class="w-full h-12 px-3.5 bg-white border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+            <input type="password" id="login-pass" required autocomplete="current-password" placeholder="••••••••" class="w-full h-12 px-3.5 bg-c3-surface border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
           </div>
 
           <p id="login-error" class="hidden px-3.5 py-3 rounded-xl border border-c3-border bg-c3-bg text-sm text-c3-text"></p>
@@ -64,8 +70,8 @@
           <summary class="text-xs font-bold text-c3-action cursor-pointer text-center min-h-11 flex items-center justify-center">Configurar servidor</summary>
           <div class="pt-2 space-y-2">
             <label for="login-gas-url" class="block text-xs font-medium text-c3-text2">URL de la plataforma C3 (Apps Script)</label>
-            <input type="url" id="login-gas-url" placeholder="https://script.google.com/macros/s/…/exec" class="w-full h-12 px-3.5 bg-white border border-c3-border rounded-xl text-base font-mono text-c3-text placeholder:font-sans placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
-            <button type="button" onclick="saveGasUrlFromLogin()" class="w-full h-11 border-[1.5px] border-c3-action text-c3-action bg-white font-bold text-sm rounded-xl">Guardar dirección</button>
+            <input type="url" id="login-gas-url" placeholder="https://script.google.com/macros/s/…/exec" class="w-full h-12 px-3.5 bg-c3-surface border border-c3-border rounded-xl text-base font-mono text-c3-text placeholder:font-sans placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+            <button type="button" onclick="saveGasUrlFromLogin()" class="w-full h-11 border-[1.5px] border-c3-action text-c3-action bg-c3-surface font-bold text-sm rounded-xl">Guardar dirección</button>
           </div>
         </details>
 
@@ -88,15 +94,15 @@
       <header class="bg-c3-nav text-white px-4 pb-3 safe-top">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-3 min-w-0">
-            <div class="min-w-0 flex flex-col gap-1">
+            <button type="button" onclick="abrirCuenta()" class="min-w-0 flex flex-col gap-1 text-left" aria-label="Mi cuenta">
               <img src="logo-climatres-blanco.png" alt="Climatres" class="h-3.5 w-auto self-start">
-              <h2 id="header-tech-name" class="text-[15px] font-semibold truncate">Técnico</h2>
-              <div class="flex items-center gap-1.5 text-xs text-c3-disabled">
+              <h2 class="text-[15px] font-semibold truncate flex items-center gap-1.5"><span id="header-tech-name" class="truncate">Técnico</span><i class="fa-solid fa-chevron-down text-[10px] opacity-70"></i></h2>
+              <div class="flex items-center gap-1.5 text-xs text-[#CBD5E1]">
                 <span id="network-status-pill" class="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"><span class="w-2 h-2 rounded-full bg-c3-ok"></span>En línea</span>
                 <span aria-hidden="true">·</span>
                 <span id="api-mode-pill" class="truncate">Modo local</span>
               </div>
-            </div>
+            </button>
           </div>
 
           <div class="flex items-center gap-2 shrink-0">
@@ -104,15 +110,15 @@
               <i id="sync-spin-icon" class="fa-solid fa-rotate"></i>
               <span id="top-outbox-badge" class="whitespace-nowrap">Sincronizar</span>
             </button>
-            <button onclick="openInstallGuideModal()" class="w-10 h-10 bg-white/10 border border-white/20 rounded-xl text-sm flex items-center justify-center" title="Instalar app" aria-label="Instalar app">
-              <i class="fa-solid fa-mobile-screen"></i>
+            <button type="button" onclick="alternarTema()" id="btn-tema" class="w-10 h-10 bg-white/10 border border-white/20 rounded-xl text-sm flex items-center justify-center" aria-label="Cambiar a pantalla oscura" title="Pantalla clara u oscura">
+              <i id="icono-tema" class="fa-solid fa-moon"></i>
             </button>
           </div>
         </div>
       </header>
 
       <!-- Progreso de sincronización (franja clara bajo la barra) -->
-      <div id="sync-progress-wrapper" class="hidden bg-white border-b border-c3-border px-4 py-2.5 space-y-1.5">
+      <div id="sync-progress-wrapper" class="hidden bg-c3-surface border-b border-c3-border px-4 py-2.5 space-y-1.5">
         <div class="flex justify-between text-xs">
           <span id="sync-progress-label" class="text-c3-text2">Sincronizando…</span>
           <span id="sync-progress-pct" class="font-semibold text-c3-text tabular-nums">0%</span>
@@ -132,7 +138,7 @@
       <section id="tab-view-inicio" class="space-y-3">
 
         <!-- Informes devueltos desde Visado -->
-        <div id="home-rejected-card" class="hidden bg-white border border-c3-border rounded-xl p-4 space-y-3">
+        <div id="home-rejected-card" class="hidden bg-c3-surface border border-c3-border rounded-xl p-4 space-y-3">
           <div class="flex items-start gap-3">
             <div class="w-10 h-10 rounded-full bg-c3-errbg text-c3-errfg flex items-center justify-center shrink-0"><i class="fa-solid fa-rotate-left"></i></div>
             <div class="min-w-0">
@@ -145,13 +151,13 @@
         </div>
 
         <!-- Bandeja sin subir -->
-        <div id="home-offline-queue-card" class="hidden bg-white border border-c3-border rounded-xl p-4 flex items-center gap-3">
+        <div id="home-offline-queue-card" class="hidden bg-c3-surface border border-c3-border rounded-xl p-4 flex items-center gap-3">
           <div class="w-10 h-10 rounded-full bg-c3-warnbg text-c3-warnfg flex items-center justify-center shrink-0"><i class="fa-solid fa-cloud-arrow-up"></i></div>
           <div class="flex-1 min-w-0">
             <p class="text-sm font-semibold"><span id="home-outbox-count">0</span> registro(s) sin subir</p>
             <p class="text-[13px] text-c3-text2 leading-snug">Guardados y cifrados en el teléfono. Se suben al recuperar señal.</p>
           </div>
-          <button onclick="syncAllPendingWithServer()" class="h-11 px-3.5 border-[1.5px] border-c3-action text-c3-action bg-white font-bold text-sm rounded-xl shrink-0">Subir</button>
+          <button onclick="syncAllPendingWithServer()" class="h-11 px-3.5 border-[1.5px] border-c3-action text-c3-action bg-c3-surface font-bold text-sm rounded-xl shrink-0">Subir</button>
         </div>
 
         <div class="pt-1">
@@ -160,7 +166,7 @@
         </div>
 
         <!-- OPCIÓN 1: QR -->
-        <button type="button" onclick="startChecklistFlow('qr')" class="w-full text-left p-4 bg-white border border-c3-border rounded-xl flex items-center gap-3.5 active:bg-c3-bg">
+        <button type="button" onclick="startChecklistFlow('qr')" class="w-full text-left p-4 bg-c3-surface border border-c3-border rounded-xl flex items-center gap-3.5 active:bg-c3-bg">
           <div class="w-12 h-12 rounded-xl bg-c3-soft text-c3-action flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-qrcode"></i></div>
           <div class="flex-1 min-w-0">
             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-c3-soft text-c3-action text-[11px] font-bold">Recomendado</span>
@@ -171,7 +177,7 @@
         </button>
 
         <!-- OPCIÓN 2: CLIENTE EXPRESS -->
-        <button type="button" onclick="startChecklistFlow('express')" class="w-full text-left p-4 bg-white border border-c3-border rounded-xl flex items-center gap-3.5 active:bg-c3-bg">
+        <button type="button" onclick="startChecklistFlow('express')" class="w-full text-left p-4 bg-c3-surface border border-c3-border rounded-xl flex items-center gap-3.5 active:bg-c3-bg">
           <div class="w-12 h-12 rounded-xl bg-c3-soft text-c3-action flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-bolt"></i></div>
           <div class="flex-1 min-w-0">
             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-c3-bg border border-c3-border text-c3-text2 text-[11px] font-bold">Eventual · sin QR</span>
@@ -181,33 +187,6 @@
           <i class="fa-solid fa-chevron-right text-c3-text2"></i>
         </button>
 
-        <!-- OPCIÓN: PREVENTIVOS DEL MES -->
-        <button type="button" onclick="switchMobileTab('preventivo')" class="w-full text-left p-4 bg-white border border-c3-border rounded-xl flex items-center gap-3.5 active:bg-c3-bg">
-          <div class="w-12 h-12 rounded-xl bg-c3-soft text-c3-action flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-calendar-check"></i></div>
-          <div class="flex-1 min-w-0">
-            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-c3-soft text-c3-action text-[11px] font-bold"><span id="home-prev-count">0</span>&nbsp;por hacer este mes</span>
-            <h4 class="mt-1 text-[15px] font-semibold leading-tight">Mantenimiento preventivo</h4>
-            <p class="mt-0.5 text-[13px] text-c3-text2 leading-snug">Equipos programados en la Carta Gantt y quién ya hizo cada uno.</p>
-          </div>
-          <i class="fa-solid fa-chevron-right text-c3-text2"></i>
-        </button>
-
-        <!-- OPCIÓN 3: ÓRDENES -->
-        <button type="button" onclick="switchMobileTab('ordenes')" class="w-full text-left p-4 bg-white border border-c3-border rounded-xl flex items-center gap-3.5 active:bg-c3-bg">
-          <div class="w-12 h-12 rounded-xl bg-c3-soft text-c3-action flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-screwdriver-wrench"></i></div>
-          <div class="flex-1 min-w-0">
-            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-c3-warnbg text-c3-warnfg text-[11px] font-bold"><span id="home-open-orders-count">0</span>&nbsp;pendiente(s)</span>
-            <h4 class="mt-1 text-[15px] font-semibold leading-tight">Órdenes correctivas y emergencias</h4>
-            <p class="mt-0.5 text-[13px] text-c3-text2 leading-snug">Trabajos puntuales asignados desde la Carta Gantt. Ciérralos al terminar.</p>
-          </div>
-          <i class="fa-solid fa-chevron-right text-c3-text2"></i>
-        </button>
-
-        <!-- Catálogo offline -->
-        <div class="px-4 py-3 bg-white border border-c3-border rounded-xl flex items-center justify-between gap-3 text-[13px] text-c3-text2">
-          <span class="flex flex-col"><span><i class="fa-solid fa-database mr-1.5"></i>Catálogo: <strong id="home-catalog-stats" class="text-c3-text font-semibold">—</strong></span><span id="home-last-sync" class="text-xs"></span></span>
-          <button onclick="downloadCatalogFromServer()" class="text-c3-action font-bold text-sm min-h-11">Actualizar</button>
-        </div>
       </section>
 
       <!-- =================================================================== -->
@@ -215,10 +194,15 @@
       <!-- =================================================================== -->
       <section id="tab-view-checklist" class="hidden space-y-3">
         <div class="flex items-center justify-between">
-          <button type="button" onclick="cancelChecklistForm()" class="min-h-11 pr-3 text-sm font-bold text-c3-action flex items-center gap-2">
-            <i class="fa-solid fa-chevron-left"></i>Volver
+          <button type="button" onclick="pasoAnterior()" class="min-h-11 pr-3 text-sm font-bold text-c3-action flex items-center gap-2">
+            <i class="fa-solid fa-chevron-left"></i><span id="btn-volver-txt">Volver</span>
           </button>
           <span id="form-mode-pill" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-c3-soft text-c3-action text-[11px] font-bold">Modo QR</span>
+        </div>
+        <div>
+          <p id="paso-indicador" class="text-xs font-medium text-c3-text2">Paso 1 de 3</p>
+          <h3 id="paso-titulo" class="text-lg font-bold">Equipo y checklist</h3>
+          <div id="paso-barra" class="mt-2 flex gap-1.5"></div>
         </div>
 
         <form id="checklist-form" onsubmit="handleChecklistSubmit(event)" class="space-y-3" novalidate>
@@ -226,46 +210,44 @@
           <input type="hidden" id="chk-editing-id" value="">
 
           <!-- Corrección solicitada por Visado -->
-          <div id="form-rejection-banner" class="hidden bg-white border border-c3-border rounded-xl p-4 space-y-1.5">
+          <div id="form-rejection-banner" class="hidden bg-c3-surface border border-c3-border rounded-xl p-4 space-y-1.5">
             <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-c3-errbg text-c3-errfg text-[11px] font-bold"><i class="fa-solid fa-rotate-left"></i>Corrección solicitada</span>
             <p id="form-rejection-reason" class="text-sm text-c3-text"></p>
           </div>
 
           <!-- Plantilla actualizada en la plataforma mientras se respondía -->
-          <div id="form-template-banner" class="hidden bg-white border border-c3-border rounded-xl p-4 space-y-2.5">
+          <div id="form-template-banner" class="hidden bg-c3-surface border border-c3-border rounded-xl p-4 space-y-2.5">
             <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-c3-soft text-c3-action text-[11px] font-bold"><i class="fa-solid fa-rotate"></i>Plantilla actualizada</span>
             <p id="form-template-banner-text" class="text-sm text-c3-text"></p>
-            <button type="button" id="form-template-banner-btn" onclick="reloadQuestionsKeepingAnswers()" class="w-full h-11 border-[1.5px] border-c3-action text-c3-action bg-white font-bold text-sm rounded-xl">Cargar la versión nueva</button>
+            <button type="button" id="form-template-banner-btn" onclick="reloadQuestionsKeepingAnswers()" class="w-full h-11 border-[1.5px] border-c3-action text-c3-action bg-c3-surface font-bold text-sm rounded-xl">Cargar la versión nueva</button>
           </div>
 
           <!-- IDENTIFICACIÓN DEL EQUIPO -->
-          <div id="form-qr-scanner-card" class="bg-white border border-c3-border rounded-xl p-4 space-y-3">
+          <div id="form-qr-scanner-card" class="bg-c3-surface border border-c3-border rounded-xl p-4 space-y-3">
             <h3 class="text-base font-bold">Identificación del equipo</h3>
 
-            <button type="button" id="btn-toggle-camera" onclick="toggleCameraQRScanner()" class="w-full h-12 border-[1.5px] border-c3-action text-c3-action bg-white font-bold text-sm rounded-xl flex items-center justify-center gap-2">
+            <button type="button" id="btn-toggle-camera" onclick="toggleCameraQRScanner()" class="w-full h-12 border-[1.5px] border-c3-action text-c3-action bg-c3-surface font-bold text-sm rounded-xl flex items-center justify-center gap-2">
               <i class="fa-solid fa-camera"></i><span id="btn-camera-label">Escanear QR con la cámara</span>
             </button>
 
             <div id="camera-scanner-wrapper" class="hidden space-y-2">
               <div id="qr-reader" class="w-full"></div>
-              <button type="button" onclick="stopCameraQRScanner()" class="w-full h-11 border border-c3-border bg-white text-c3-text font-semibold text-sm rounded-xl">Cerrar cámara</button>
+              <button type="button" onclick="stopCameraQRScanner()" class="w-full h-11 border border-c3-border bg-c3-surface text-c3-text font-semibold text-sm rounded-xl">Cerrar cámara</button>
             </div>
 
             <div>
               <label for="input-qr-code" class="block text-xs font-medium text-c3-text2 mb-1.5">Código del equipo</label>
               <div class="relative">
                 <i class="fa-solid fa-barcode absolute left-3.5 top-1/2 -translate-y-1/2 text-c3-text2 text-sm"></i>
-                <input type="text" id="input-qr-code" oninput="onManualCodeTyped(this.value)" autocomplete="off" autocapitalize="characters" placeholder="Ej: 2026-1297" class="w-full h-12 pl-10 pr-3.5 bg-white border border-c3-border rounded-xl text-base font-mono text-c3-text uppercase placeholder:normal-case placeholder:font-sans placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+                <input type="text" id="input-qr-code" oninput="onManualCodeTyped(this.value)" autocomplete="off" autocapitalize="characters" placeholder="Ej: 2026-1297" class="w-full h-12 pl-10 pr-3.5 bg-c3-surface border border-c3-border rounded-xl text-base font-mono text-c3-text uppercase placeholder:normal-case placeholder:font-sans placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
               </div>
             </div>
-            <div>
-              <label for="select-equipment" class="block text-xs font-medium text-c3-text2 mb-1.5">O elige de la lista</label>
-              <select id="select-equipment" onchange="onEquipmentSelected(this.value)" class="w-full h-12 px-3 bg-white border border-c3-border rounded-xl text-base text-c3-text focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action"></select>
-            </div>
+            <p id="equipo-msg" class="text-[13px] text-c3-text2">Escanea la etiqueta QR o escribe el código del equipo.</p>
+            <input type="hidden" id="select-equipment" value="">
           </div>
 
           <!-- ÁREA 1 | ANTECEDENTES GENERALES -->
-          <div class="bg-white border border-c3-border rounded-xl p-4 space-y-3">
+          <div id="card-area1" class="bg-c3-surface border border-c3-border rounded-xl p-4 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <h3 class="text-base font-bold">Área 1 · Antecedentes generales</h3>
               <span id="area1-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-c3-bg border border-c3-border text-c3-text2 text-[11px] font-bold whitespace-nowrap">Autocompletado</span>
@@ -286,26 +268,26 @@
             <div id="area1-express-box" class="hidden space-y-3">
               <div>
                 <label for="exp-razon" class="block text-xs font-medium text-c3-text2 mb-1.5">Razón social del cliente *</label>
-                <input type="text" id="exp-razon" placeholder="Ej: Clínica Santa María" class="w-full h-12 px-3.5 bg-white border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+                <input type="text" id="exp-razon" placeholder="Ej: Clínica Santa María" class="w-full h-12 px-3.5 bg-c3-surface border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
               </div>
               <div>
                 <label for="exp-direccion" class="block text-xs font-medium text-c3-text2 mb-1.5">Dirección *</label>
-                <input type="text" id="exp-direccion" placeholder="Ej: Av. Apoquindo 4820" class="w-full h-12 px-3.5 bg-white border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+                <input type="text" id="exp-direccion" placeholder="Ej: Av. Apoquindo 4820" class="w-full h-12 px-3.5 bg-c3-surface border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
               </div>
               <div class="grid grid-cols-2 gap-2.5">
                 <div>
                   <label for="exp-ubicacion" class="block text-xs font-medium text-c3-text2 mb-1.5">Ubicación / piso *</label>
-                  <input type="text" id="exp-ubicacion" placeholder="Ej: Azotea" class="w-full h-12 px-3.5 bg-white border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+                  <input type="text" id="exp-ubicacion" placeholder="Ej: Azotea" class="w-full h-12 px-3.5 bg-c3-surface border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
                 </div>
                 <div>
                   <label for="exp-tipo" class="block text-xs font-medium text-c3-text2 mb-1.5">Tipo de equipo *</label>
-                  <input type="text" id="exp-tipo" placeholder="Ej: Split muro" class="w-full h-12 px-3.5 bg-white border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+                  <input type="text" id="exp-tipo" placeholder="Ej: Split muro" class="w-full h-12 px-3.5 bg-c3-surface border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
                 </div>
               </div>
               <div class="grid grid-cols-2 gap-2.5">
                 <div>
                   <label for="exp-cantidad" class="block text-xs font-medium text-c3-text2 mb-1.5">Cantidad de equipos *</label>
-                  <input type="number" id="exp-cantidad" min="1" value="1" inputmode="numeric" class="w-full h-12 px-3.5 bg-white border border-c3-border rounded-xl text-base text-c3-text focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+                  <input type="number" id="exp-cantidad" min="1" value="1" inputmode="numeric" class="w-full h-12 px-3.5 bg-c3-surface border border-c3-border rounded-xl text-base text-c3-text focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
                 </div>
                 <div>
                   <label for="exp-tecnico" class="block text-xs font-medium text-c3-text2 mb-1.5">Técnico responsable</label>
@@ -315,17 +297,18 @@
             </div>
           </div>
 
-          <!-- PLANTILLA -->
-          <div class="bg-white border border-c3-border rounded-xl p-4 space-y-2">
+          <!-- CHECKLIST A APLICAR -->
+          <div id="card-tpl" class="bg-c3-surface border border-c3-border rounded-xl p-4 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
-              <label for="select-template" class="text-base font-bold">Plantilla de checklist *</label>
-              <span id="tpl-scope-label" class="text-xs text-c3-text2">Asignadas al equipo</span>
+              <h3 class="text-base font-bold">Checklist a aplicar *</h3>
+              <span id="tpl-scope-label" class="text-xs text-c3-text2">Asignados al equipo</span>
             </div>
-            <select id="select-template" onchange="renderArea2DynamicQuestions()" class="w-full h-12 px-3 bg-white border border-c3-border rounded-xl text-base text-c3-text focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action"></select>
+            <select id="select-template" onchange="renderArea2DynamicQuestions()" class="hidden" aria-hidden="true" tabindex="-1"></select>
+            <div id="tpl-cards" class="space-y-2" role="radiogroup" aria-label="Checklist a aplicar"></div>
           </div>
 
           <!-- ÁREA 2 | DETALLE DEL TRABAJO -->
-          <div class="bg-white border border-c3-border rounded-xl p-4 space-y-3">
+          <div id="card-area2" class="bg-c3-surface border border-c3-border rounded-xl p-4 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <h3 class="text-base font-bold">Área 2 · Detalle del trabajo</h3>
               <span id="area2-hint" class="text-xs text-c3-text2 text-right">Protocolo técnico</span>
@@ -335,12 +318,12 @@
 
             <div>
               <label for="input-obs-generales" class="block text-xs font-medium text-c3-text2 mb-1.5">Observaciones técnicas generales *</label>
-              <textarea id="input-obs-generales" rows="3" placeholder="Mediciones (PSI, amperaje, temperaturas) y hallazgos relevantes…" class="w-full p-3.5 bg-white border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action"></textarea>
+              <textarea id="input-obs-generales" rows="3" placeholder="Mediciones (PSI, amperaje, temperaturas) y hallazgos relevantes…" class="w-full p-3.5 bg-c3-surface border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action"></textarea>
             </div>
           </div>
 
           <!-- ÁREA 3 | ESTADO Y EVIDENCIA -->
-          <div class="bg-white border border-c3-border rounded-xl p-4 space-y-3.5">
+          <div id="card-area3" class="bg-c3-surface border border-c3-border rounded-xl p-4 space-y-3.5">
             <div class="flex items-center justify-between gap-2">
               <h3 class="text-base font-bold">Área 3 · Estado y evidencia</h3>
               <button type="button" onclick="toggleStateGuideHelper()" class="text-sm font-bold text-c3-action min-h-11">
@@ -358,7 +341,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label for="select-condition" class="block text-xs font-medium text-c3-text2 mb-1.5">Estado del equipo *</label>
-                <select id="select-condition" class="w-full h-12 px-3 bg-white border border-c3-border rounded-xl text-base text-c3-text focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+                <select id="select-condition" class="w-full h-12 px-3 bg-c3-surface border border-c3-border rounded-xl text-base text-c3-text focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
                   <option value="">Seleccionar…</option>
                   <option value="Óptimo">1. Óptimo</option>
                   <option value="Bueno">2. Bueno</option>
@@ -368,7 +351,7 @@
               </div>
               <div>
                 <label for="select-operativity" class="block text-xs font-medium text-c3-text2 mb-1.5">Operatividad *</label>
-                <select id="select-operativity" class="w-full h-12 px-3 bg-white border border-c3-border rounded-xl text-base text-c3-text focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+                <select id="select-operativity" class="w-full h-12 px-3 bg-c3-surface border border-c3-border rounded-xl text-base text-c3-text focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
                   <option value="">Seleccionar…</option>
                   <option value="Operativo">Operativo</option>
                   <option value="No Operativo">No operativo</option>
@@ -396,6 +379,7 @@
                 <span class="text-sm font-semibold"><i class="fa-solid fa-signature text-c3-text2 mr-1.5"></i>Firmas digitales</span>
                 <span class="text-xs font-mono text-c3-text2"><span id="signatures-counter">0</span> / 50</span>
               </div>
+              <p id="firma-cliente-aviso" class="hidden p-3 bg-c3-warnbg text-c3-warnfg rounded-xl text-[13px] font-medium leading-snug"><i class="fa-solid fa-signature mr-1.5"></i><span></span></p>
               <button type="button" onclick="openSignatureModal()" class="w-full h-12 border-[1.5px] border-dashed border-c3-text2/60 text-c3-text2 font-semibold text-sm rounded-xl flex items-center justify-center gap-2 active:bg-c3-bg">
                 <i class="fa-solid fa-pen-nib"></i><span>Agregar firma con nombre</span>
               </button>
@@ -403,6 +387,9 @@
             </div>
           </div>
 
+          <button type="button" id="btn-paso-siguiente" onclick="pasoSiguiente()" class="w-full h-12 bg-c3-action active:bg-c3-pressed text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2">
+            <span>Siguiente</span><i class="fa-solid fa-arrow-right"></i>
+          </button>
           <button type="submit" id="btn-submit-checklist" class="w-full h-12 bg-c3-action active:bg-c3-pressed text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 disabled:bg-[#E9EEF4] disabled:text-[#8A94A8]">
             <i class="fa-solid fa-paper-plane"></i><span>Guardar y enviar a visado</span>
           </button>
@@ -418,15 +405,15 @@
             <p class="text-xs font-medium text-c3-text2">Carta Gantt preventiva</p>
             <h3 class="text-lg font-bold">Preventivos del mes</h3>
           </div>
-          <select id="prev-mes" onchange="renderPreventivoView()" aria-label="Mes" class="h-11 px-2.5 bg-white border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action"></select>
+          <select id="prev-mes" onchange="renderPreventivoView()" aria-label="Mes" class="h-11 px-2.5 bg-c3-surface border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action"></select>
         </div>
         <div id="prev-resumen" class="grid grid-cols-3 gap-2"></div>
         <div class="grid grid-cols-2 gap-2">
-          <select id="prev-f-cliente" onchange="prevFiltro('cliente')" aria-label="Cliente" class="h-11 px-2.5 bg-white border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full col-span-2"></select>
-          <select id="prev-f-ubicacion" onchange="prevFiltro('ubicacion')" aria-label="Ubicación" class="h-11 px-2.5 bg-white border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full"></select>
-          <select id="prev-f-zona" onchange="prevFiltro('zona')" aria-label="Zona" class="h-11 px-2.5 bg-white border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full"></select>
+          <select id="prev-f-cliente" onchange="prevFiltro('cliente')" aria-label="Cliente" class="h-11 px-2.5 bg-c3-surface border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full col-span-2"></select>
+          <select id="prev-f-ubicacion" onchange="prevFiltro('ubicacion')" aria-label="Ubicación" class="h-11 px-2.5 bg-c3-surface border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full"></select>
+          <select id="prev-f-zona" onchange="prevFiltro('zona')" aria-label="Zona" class="h-11 px-2.5 bg-c3-surface border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full"></select>
         </div>
-        <div class="grid grid-cols-3 gap-1 p-1 bg-white border border-c3-border rounded-xl" role="tablist">
+        <div class="grid grid-cols-3 gap-1 p-1 bg-c3-surface border border-c3-border rounded-xl" role="tablist">
           <button type="button" data-prev-est="pend" onclick="prevEstado('pend')" class="h-10 rounded-lg text-sm font-bold">Pendientes</button>
           <button type="button" data-prev-est="hecho" onclick="prevEstado('hecho')" class="h-10 rounded-lg text-sm font-bold">Realizados</button>
           <button type="button" data-prev-est="todos" onclick="prevEstado('todos')" class="h-10 rounded-lg text-sm font-bold">Todos</button>
@@ -445,24 +432,24 @@
           </div>
           <button type="button" onclick="descargarResumenHistorialPDF()" class="h-11 px-3 bg-c3-action active:bg-c3-pressed text-white font-bold text-sm rounded-xl shrink-0"><i class="fa-solid fa-file-pdf mr-1.5"></i>PDF</button>
         </div>
-        <div class="bg-white border border-c3-border rounded-xl p-3 space-y-2">
+        <div class="bg-c3-surface border border-c3-border rounded-xl p-3 space-y-2">
           <div class="relative">
             <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-c3-text2 text-sm"></i>
-            <input type="search" id="hist-buscar" oninput="renderHistorialLista()" placeholder="Buscar por código, folio o checklist" class="w-full h-11 pl-10 pr-3 bg-white border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action">
+            <input type="search" id="hist-buscar" oninput="renderHistorialLista()" placeholder="Buscar por código, folio o checklist" class="w-full h-11 pl-10 pr-3 bg-c3-surface border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action">
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <select id="hist-f-cliente" onchange="histFiltro('cliente')" aria-label="Cliente" class="h-11 px-2.5 bg-white border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full col-span-2"></select>
-            <select id="hist-f-ubicacion" onchange="histFiltro('ubicacion')" aria-label="Ubicación" class="h-11 px-2.5 bg-white border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full"></select>
-            <select id="hist-f-zona" onchange="histFiltro('zona')" aria-label="Zona" class="h-11 px-2.5 bg-white border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full"></select>
-            <select id="filter-historial-estado" onchange="renderHistorialLista()" aria-label="Estado" class="h-11 px-2.5 bg-white border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full">
+            <select id="hist-f-cliente" onchange="histFiltro('cliente')" aria-label="Cliente" class="h-11 px-2.5 bg-c3-surface border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full col-span-2"></select>
+            <select id="hist-f-ubicacion" onchange="histFiltro('ubicacion')" aria-label="Ubicación" class="h-11 px-2.5 bg-c3-surface border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full"></select>
+            <select id="hist-f-zona" onchange="histFiltro('zona')" aria-label="Zona" class="h-11 px-2.5 bg-c3-surface border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full"></select>
+            <select id="filter-historial-estado" onchange="renderHistorialLista()" aria-label="Estado" class="h-11 px-2.5 bg-c3-surface border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full">
               <option value="todos">Todo estado</option>
               <option value="Rechazado">Devueltos</option>
               <option value="Pendiente">Pendientes</option>
               <option value="Aprobado">Aprobados</option>
             </select>
-            <select id="hist-f-tipo" onchange="renderHistorialLista()" aria-label="Tipo" class="h-11 px-2.5 bg-white border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full"></select>
-            <label class="text-xs text-c3-text2">Desde<input type="date" id="hist-desde" onchange="renderHistorialLista()" class="mt-1 h-11 px-2.5 bg-white border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full"></label>
-            <label class="text-xs text-c3-text2">Hasta<input type="date" id="hist-hasta" onchange="renderHistorialLista()" class="mt-1 h-11 px-2.5 bg-white border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full"></label>
+            <select id="hist-f-tipo" onchange="renderHistorialLista()" aria-label="Tipo" class="h-11 px-2.5 bg-c3-surface border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full"></select>
+            <label class="text-xs text-c3-text2">Desde<input type="date" id="hist-desde" onchange="renderHistorialLista()" class="mt-1 h-11 px-2.5 bg-c3-surface border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full"></label>
+            <label class="text-xs text-c3-text2">Hasta<input type="date" id="hist-hasta" onchange="renderHistorialLista()" class="mt-1 h-11 px-2.5 bg-c3-surface border border-c3-border rounded-xl text-sm text-c3-text focus:outline-none focus:border-c3-action min-w-0 w-full"></label>
           </div>
           <div class="flex items-center justify-between text-xs text-c3-text2">
             <span id="hist-contador"></span>
@@ -486,46 +473,13 @@
       <!-- =================================================================== -->
       <!-- VISTA 5: NUBE Y PERFIL                                              -->
       <!-- =================================================================== -->
-      <section id="tab-view-config" class="hidden space-y-3">
-        <div>
-          <p class="text-xs font-medium text-c3-text2">Conexión</p>
-          <h3 class="text-lg font-bold">Google Drive y perfil</h3>
-        </div>
 
-        <div class="bg-white border border-c3-border rounded-xl p-4 space-y-3">
-          <label for="input-gas-url" class="block text-xs font-medium text-c3-text2">URL de la Web App de Google Apps Script (Codigo.gs)</label>
-          <input type="url" id="input-gas-url" placeholder="https://script.google.com/macros/s/…/exec" class="w-full h-12 px-3.5 bg-white border border-c3-border rounded-xl text-base font-mono text-c3-text placeholder:font-sans placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
-          <p class="text-[13px] text-c3-text2 leading-snug">Es la misma URL de la plataforma C3. Plantillas, equipos y órdenes vienen de ahí; los informes vuelven a Visado.</p>
-          <p id="config-last-sync" class="text-[13px] font-medium text-c3-text"></p>
-          <div class="flex gap-2">
-            <button type="button" onclick="saveGasEndpointUrl()" class="flex-1 h-12 bg-c3-action active:bg-c3-pressed text-white font-bold text-sm rounded-xl">Guardar y conectar</button>
-            <button type="button" onclick="downloadCatalogFromServer()" class="w-12 h-12 border-[1.5px] border-c3-action text-c3-action bg-white rounded-xl" title="Descargar catálogo" aria-label="Descargar catálogo">
-              <i class="fa-solid fa-cloud-arrow-down"></i>
-            </button>
-          </div>
-        </div>
-
-        <div class="bg-white border border-c3-border rounded-xl p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-sm font-semibold">Bandeja de salida</span>
-            <span id="config-outbox-count" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-c3-bg border border-c3-border text-c3-text2 text-[11px] font-bold font-mono">0</span>
-          </div>
-          <p class="text-[13px] text-c3-text2 leading-snug">Lo que se guarda sin cobertura queda cifrado (AES-256) en este teléfono hasta sincronizarse.</p>
-          <button type="button" onclick="syncAllPendingWithServer()" class="w-full h-12 border-[1.5px] border-c3-action text-c3-action bg-white font-bold text-sm rounded-xl">
-            <i class="fa-solid fa-rotate mr-1.5"></i>Sincronizar ahora
-          </button>
-        </div>
-
-        <button type="button" onclick="handleMobileLogout()" class="w-full h-12 border border-c3-border bg-white text-c3-errfg font-bold text-sm rounded-xl">
-          <i class="fa-solid fa-right-from-bracket mr-1.5"></i>Cerrar sesión
-        </button>
-      </section>
 
     </main>
 
     <!-- NAVEGACIÓN INFERIOR -->
-    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-c3-border max-w-lg mx-auto safe-bottom-bar">
-      <div class="grid grid-cols-5 text-[11px]">
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-c3-surface border-t border-c3-border max-w-lg mx-auto safe-bottom-bar">
+      <div class="grid grid-cols-4 text-[11px]">
         <button id="bnav-inicio" onclick="switchMobileTab('inicio')" class="min-h-14 py-2 flex flex-col items-center justify-center gap-1 text-c3-action font-bold">
           <i class="fa-solid fa-house text-base"></i><span>Inicio</span>
         </button>
@@ -541,9 +495,6 @@
           <i class="fa-solid fa-screwdriver-wrench text-base"></i><span>Órdenes</span>
           <span id="bnav-ord-badge" class="hidden absolute top-1 right-[24%] min-w-[18px] h-[18px] px-1 rounded-full bg-c3-warnfg text-white text-[10px] font-bold flex items-center justify-center">0</span>
         </button>
-        <button id="bnav-config" onclick="switchMobileTab('config')" class="min-h-14 py-2 flex flex-col items-center justify-center gap-1 text-c3-text2 font-medium">
-          <i class="fa-solid fa-cloud text-base"></i><span>Nube</span>
-        </button>
       </div>
     </nav>
   </div>
@@ -551,8 +502,8 @@
   <!-- ===================================================================== -->
   <!-- MODAL: FIRMA DIGITAL                                                  -->
   <!-- ===================================================================== -->
-  <div id="modal-signature" class="fixed inset-0 bg-c3-text/50 z-50 flex items-end sm:items-center justify-center sm:p-4 hidden">
-    <div class="bg-white rounded-t-2xl sm:rounded-xl max-w-md w-full overflow-hidden">
+  <div id="modal-signature" class="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center sm:p-4 hidden">
+    <div class="bg-c3-surface rounded-t-2xl sm:rounded-xl max-w-md w-full overflow-hidden">
       <div class="px-5 py-4 border-b border-c3-border flex items-center justify-between">
         <div>
           <h3 class="text-base font-bold">Registrar firma</h3>
@@ -561,9 +512,20 @@
         <button type="button" onclick="closeModal('modal-signature')" class="w-11 h-11 text-c3-text2 text-lg" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="p-5 space-y-4 safe-bottom-bar">
+        <fieldset>
+          <legend class="block text-xs font-medium text-c3-text2 mb-1.5">¿Quién firma? *</legend>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="h-12 px-3 border border-c3-border rounded-xl flex items-center gap-2 text-sm has-[:checked]:border-c3-action has-[:checked]:bg-c3-soft has-[:checked]:font-bold">
+              <input type="radio" name="sig-rol" value="Cliente" class="accent-[#0070C0]" checked>Cliente (recibe)
+            </label>
+            <label class="h-12 px-3 border border-c3-border rounded-xl flex items-center gap-2 text-sm has-[:checked]:border-c3-action has-[:checked]:bg-c3-soft has-[:checked]:font-bold">
+              <input type="radio" name="sig-rol" value="Técnico" class="accent-[#0070C0]">Técnico u otro
+            </label>
+          </div>
+        </fieldset>
         <div>
           <label for="sig-name-input" class="block text-xs font-medium text-c3-text2 mb-1.5">Nombre y cargo del firmante *</label>
-          <input type="text" id="sig-name-input" placeholder="Ej: Juan Pérez · Supervisor" class="w-full h-12 px-3.5 bg-white border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+          <input type="text" id="sig-name-input" placeholder="Ej: Juan Pérez · Supervisor" class="w-full h-12 px-3.5 bg-c3-surface border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
         </div>
         <div>
           <div class="flex justify-between items-center mb-1.5">
@@ -573,9 +535,61 @@
           <canvas id="sig-canvas" class="w-full h-44 bg-white rounded-xl border border-c3-border touch-none"></canvas>
         </div>
         <div class="flex gap-2">
-          <button type="button" onclick="closeModal('modal-signature')" class="flex-1 h-12 border-[1.5px] border-c3-action text-c3-action bg-white font-bold text-sm rounded-xl">Cancelar</button>
+          <button type="button" onclick="closeModal('modal-signature')" class="flex-1 h-12 border-[1.5px] border-c3-action text-c3-action bg-c3-surface font-bold text-sm rounded-xl">Cancelar</button>
           <button type="button" onclick="confirmAddSignature()" class="flex-1 h-12 bg-c3-action active:bg-c3-pressed text-white font-bold text-sm rounded-xl">Adjuntar firma</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ===================================================================== -->
+  <!-- HOJA: MI CUENTA (reemplaza la pestaña Nube)                            -->
+  <!-- ===================================================================== -->
+  <div id="modal-cuenta" class="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center sm:p-4 hidden" onclick="if(event.target===this)closeModal('modal-cuenta')">
+    <div class="bg-c3-bg rounded-t-2xl sm:rounded-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
+      <div class="sticky top-0 bg-c3-surface px-5 py-4 border-b border-c3-border flex items-center justify-between">
+        <h3 class="text-base font-bold">Mi cuenta</h3>
+        <button type="button" onclick="closeModal('modal-cuenta')" class="w-11 h-11 text-c3-text2 text-lg" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-4 safe-bottom-bar">
+      <section id="tab-view-config" class="space-y-3">
+        <div class="bg-c3-bg rounded-xl p-4">
+          <p id="cuenta-nombre" class="text-base font-bold"></p>
+          <p id="cuenta-detalle" class="text-[13px] text-c3-text2"></p>
+          <p id="cuenta-catalogo" class="mt-2 text-[13px] text-c3-text"><i class="fa-solid fa-database text-c3-text2 mr-1.5"></i><span></span></p>
+        </div>
+
+        <div class="bg-c3-surface border border-c3-border rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-semibold">Pendientes por enviar</span>
+            <span id="config-outbox-count" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-c3-bg border border-c3-border text-c3-text2 text-[11px] font-bold font-mono">0</span>
+          </div>
+          <p class="text-[13px] text-c3-text2 leading-snug">Lo que se guarda sin cobertura queda cifrado (AES-256) en este teléfono hasta sincronizarse.</p>
+          <button type="button" onclick="syncAllPendingWithServer()" class="w-full h-12 border-[1.5px] border-c3-action text-c3-action bg-c3-surface font-bold text-sm rounded-xl">
+            <i class="fa-solid fa-rotate mr-1.5"></i>Sincronizar ahora
+          </button>
+        </div>
+
+        <details class="bg-c3-surface border border-c3-border rounded-xl p-4 [&_summary]:cursor-pointer">
+          <summary class="text-sm font-semibold min-h-8 flex items-center justify-between">Servidor (avanzado)<i class="fa-solid fa-chevron-down text-xs text-c3-text2"></i></summary>
+          <div class="pt-3 space-y-3">
+          <label for="input-gas-url" class="block text-xs font-medium text-c3-text2">URL de la Web App de Google Apps Script (Codigo.gs)</label>
+          <input type="url" id="input-gas-url" placeholder="https://script.google.com/macros/s/…/exec" class="w-full h-12 px-3.5 bg-c3-surface border border-c3-border rounded-xl text-base font-mono text-c3-text placeholder:font-sans placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">
+          <p class="text-[13px] text-c3-text2 leading-snug">Es la misma URL de la plataforma C3. Plantillas, equipos y órdenes vienen de ahí; los informes vuelven a Visado.</p>
+          <p id="config-last-sync" class="text-[13px] font-medium text-c3-text"></p>
+          <div class="flex gap-2">
+            <button type="button" onclick="saveGasEndpointUrl()" class="flex-1 h-12 bg-c3-action active:bg-c3-pressed text-white font-bold text-sm rounded-xl">Guardar y conectar</button>
+            <button type="button" onclick="downloadCatalogFromServer()" class="w-12 h-12 border-[1.5px] border-c3-action text-c3-action bg-c3-surface rounded-xl" title="Descargar catálogo" aria-label="Descargar catálogo">
+              <i class="fa-solid fa-cloud-arrow-down"></i>
+            </button>
+          </div>
+        </div>
+        </details>
+        <button type="button" onclick="handleMobileLogout()" class="w-full h-12 border border-c3-border bg-c3-surface text-c3-errfg font-bold text-sm rounded-xl">
+          <i class="fa-solid fa-right-from-bracket mr-1.5"></i>Cerrar sesión
+        </button>
+      </section>
       </div>
     </div>
   </div>
@@ -583,8 +597,8 @@
   <!-- ===================================================================== -->
   <!-- MODAL: GUÍA DE INSTALACIÓN                                            -->
   <!-- ===================================================================== -->
-  <div id="modal-install-guide" class="fixed inset-0 bg-c3-text/50 z-50 flex items-end sm:items-center justify-center sm:p-4 hidden">
-    <div class="bg-white rounded-t-2xl sm:rounded-xl max-w-md w-full overflow-hidden">
+  <div id="modal-install-guide" class="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center sm:p-4 hidden">
+    <div class="bg-c3-surface rounded-t-2xl sm:rounded-xl max-w-md w-full overflow-hidden">
       <div class="px-5 py-4 border-b border-c3-border flex items-center justify-between">
         <h3 class="text-base font-bold">Instalar la app en el teléfono</h3>
         <button type="button" onclick="closeModal('modal-install-guide')" class="w-11 h-11 text-c3-text2 text-lg" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
@@ -614,8 +628,8 @@
   <!-- ===================================================================== -->
   <!-- MODAL: VISTA PREVIA DEL INFORME                                       -->
   <!-- ===================================================================== -->
-  <div id="modal-report-preview" class="fixed inset-0 bg-c3-text/50 z-50 flex items-end sm:items-center justify-center sm:p-4 hidden">
-    <div class="bg-white rounded-t-2xl sm:rounded-xl max-w-md w-full overflow-hidden">
+  <div id="modal-report-preview" class="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center sm:p-4 hidden">
+    <div class="bg-c3-surface rounded-t-2xl sm:rounded-xl max-w-md w-full overflow-hidden">
       <div class="px-5 py-4 border-b border-c3-border flex items-center justify-between gap-2">
         <h3 id="preview-modal-title" class="text-base font-bold leading-snug">Informe</h3>
         <button type="button" onclick="closeModal('modal-report-preview')" class="w-11 h-11 shrink-0 text-c3-text2 text-lg" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
@@ -902,7 +916,7 @@
       const [icon, color] = icons[type] || icons.success;
       while (container.children.length >= 2) container.firstElementChild.remove(); // máx. 2 avisos a la vez
       const el = document.createElement('div');
-      el.className = 'max-w-md w-full bg-c3-text text-white px-4 py-3 rounded-xl text-sm font-medium flex items-start gap-2.5 pointer-events-auto transition-opacity duration-300';
+      el.className = 'max-w-md w-full bg-[#0B132B] border border-white/10 text-white px-4 py-3 rounded-xl text-sm font-medium flex items-start gap-2.5 pointer-events-auto transition-opacity duration-300';
       el.innerHTML = `<i class="fa-solid ${icon} ${color} mt-0.5"></i><span>${esc(msg)}</span>`;
       container.appendChild(el);
       setTimeout(() => {
@@ -914,6 +928,27 @@
     function openModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
     function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
     function openInstallGuideModal() { openModal('modal-install-guide'); }
+    function pintarBotonTema() {
+      const oscuro = document.documentElement.getAttribute('data-tema') === 'oscuro';
+      const i = document.getElementById('icono-tema'); if (i) i.className = oscuro ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+      const b = document.getElementById('btn-tema'); if (b) b.setAttribute('aria-label', oscuro ? 'Cambiar a pantalla clara' : 'Cambiar a pantalla oscura');
+    }
+    function alternarTema() {
+      const nuevo = document.documentElement.getAttribute('data-tema') === 'oscuro' ? 'claro' : 'oscuro';
+      document.documentElement.setAttribute('data-tema', nuevo);
+      try { localStorage.setItem('c3_tema', nuevo); } catch (e) {}
+      pintarBotonTema();
+    }
+    document.addEventListener('DOMContentLoaded', pintarBotonTema);
+
+    function abrirCuenta() {
+      const u = appState.currentUser || {};
+      document.getElementById('cuenta-nombre').innerText = u.nombre || '';
+      document.getElementById('cuenta-detalle').innerText = [u.rol, u.email].filter(Boolean).join(' · ');
+      document.getElementById('config-outbox-count').innerText = appState.outboxQueue.length;
+      document.querySelector('#cuenta-catalogo span').innerText = `${appState.equipos.length} equipos · ${appState.plantillas.length} plantillas · ${document.getElementById('config-last-sync')?.innerText || 'sin sincronizar'}`;
+      openModal('modal-cuenta');
+    }
 
     // =========================================================================
     // 4. LOGIN (sin contraseñas en el código ni en el teléfono)
@@ -1059,11 +1094,11 @@
     // =========================================================================
     function switchMobileTab(tab) {
       stopCameraQRScanner();
-      ['inicio', 'checklist', 'preventivo', 'historial', 'ordenes', 'config'].forEach(v =>
+      ['inicio', 'checklist', 'preventivo', 'historial', 'ordenes'].forEach(v =>
         document.getElementById(`tab-view-${v}`)?.classList.add('hidden'));
       document.getElementById(`tab-view-${tab}`)?.classList.remove('hidden');
 
-      ['inicio', 'preventivo', 'historial', 'ordenes', 'config'].forEach(navId => {
+      ['inicio', 'preventivo', 'historial', 'ordenes'].forEach(navId => {
         const btn = document.getElementById(`bnav-${navId}`);
         if (!btn) return;
         const active = navId === tab;
@@ -1077,7 +1112,6 @@
       if (tab === 'historial') renderHistorialView();
       if (tab === 'preventivo') renderPreventivoView();
       if (tab === 'ordenes') renderOrdenesView();
-      if (tab === 'config') document.getElementById('config-outbox-count').innerText = appState.outboxQueue.length;
       window.scrollTo(0, 0);
     }
 
@@ -1094,7 +1128,6 @@
       document.getElementById('home-outbox-count').innerText = outboxCount;
       document.getElementById('top-outbox-badge').innerText = outboxCount > 0 ? `Sincronizar (${outboxCount})` : 'Sincronizar';
 
-      document.getElementById('home-open-orders-count').innerText = openOrdersCount;
       const ordBadge = document.getElementById('bnav-ord-badge');
       ordBadge.classList.toggle('hidden', openOrdersCount === 0);
       ordBadge.innerText = openOrdersCount;
@@ -1103,7 +1136,6 @@
       const pb = document.getElementById('bnav-prev-badge');
       if (pb) { pb.classList.toggle('hidden', pend === 0); pb.innerText = pend > 99 ? '99+' : pend; }
       const hp = document.getElementById('home-prev-count'); if (hp) hp.innerText = pend;
-      document.getElementById('home-catalog-stats').innerText = `${appState.equipos.length} equipos · ${appState.plantillas.length} plantillas`;
       const syncTxt = `Sincronizado con la plataforma C3: ${formatSyncTime(appState.lastCatalogSync)}`;
       const hs = document.getElementById('home-last-sync'); if (hs) hs.innerText = syncTxt;
       const cs = document.getElementById('config-last-sync'); if (cs) cs.innerText = syncTxt;
@@ -1151,21 +1183,18 @@
         document.getElementById('area1-badge').innerText = 'Autocompletado';
         document.getElementById('tpl-scope-label').innerText = 'Asignadas al equipo';
 
-        const eqSel = document.getElementById('select-equipment');
-        eqSel.innerHTML = appState.equipos.map(eq =>
-          `<option value="${esc(eq.code)}">${esc(eq.code)} — ${esc(eq.marca)} (${esc(eq.cliente)})</option>`).join('');
-
-        const initialCode = editChk ? editChk.equipCode : (appState.equipos[0]?.code || '');
-        eqSel.value = initialCode;
+        const initialCode = editChk ? editChk.equipCode : '';
+        document.getElementById('select-equipment').value = '';
         document.getElementById('input-qr-code').value = initialCode;
-        onEquipmentSelected(initialCode, editChk?.checklistName, editChk?.workItems);
+        mostrarEquipo(false);
+        if (initialCode) onEquipmentSelected(initialCode, editChk?.checklistName, editChk?.workItems);
       } else {
         document.getElementById('form-mode-pill').innerText = 'Cliente Express';
         document.getElementById('form-qr-scanner-card').classList.add('hidden');
         document.getElementById('area1-auto-box').classList.add('hidden');
         document.getElementById('area1-express-box').classList.remove('hidden');
         document.getElementById('area1-badge').innerText = 'Ingreso manual';
-        document.getElementById('tpl-scope-label').innerText = 'Todas las plantillas';
+        document.getElementById('tpl-scope-label').innerText = 'Todos los checklists activos';
 
         document.getElementById('exp-razon').value = editChk?.expressData?.razonSocial || '';
         document.getElementById('exp-direccion').value = editChk?.expressData?.direccion || '';
@@ -1175,15 +1204,113 @@
         document.getElementById('exp-tecnico').value = appState.currentUser?.nombre || 'Técnico Climatres';
 
         const tplSel = document.getElementById('select-template');
-        tplSel.innerHTML = appState.plantillas.filter(p => p.status === 'Activo').map(p =>
+        tplSel.innerHTML = '<option value=""></option>' + appState.plantillas.filter(p => p.status === 'Activo').map(p =>
           `<option value="${esc(p.name)}">${esc(p.name)} [${esc(p.classification)}]</option>`).join('');
-        if (editChk) tplSel.value = editChk.checklistName;
+        tplSel.value = editChk ? editChk.checklistName : '';
         renderArea2DynamicQuestions(editChk?.workItems);
+        renderTplCards();
       }
 
       document.getElementById('select-condition').value = editChk ? (editChk.condicion || '') : '';
       document.getElementById('select-operativity').value = editChk ? (editChk.operatividad || '') : '';
       document.getElementById('input-obs-generales').value = editChk ? (editChk.obs || '') : '';
+      // Corrección de un informe devuelto: se abre directo en el Área 2.
+      irAPaso(editChk ? pasosDelFlujo().indexOf('area2') : 0);
+    }
+
+    // ---------- Pasos del checklist ----------
+    // QR:      equipo y checklist → Área 2 → Área 3
+    // Express: antecedentes → checklist → Área 2 → Área 3
+    const PASOS = {
+      equipo: { titulo: 'Equipo y checklist', cards: ['form-qr-scanner-card', 'card-area1', 'card-tpl'] },
+      antecedentes: { titulo: 'Antecedentes generales', cards: ['card-area1'] },
+      check: { titulo: 'Checklist a aplicar', cards: ['card-tpl'] },
+      area2: { titulo: 'Área 2 · Detalle del trabajo', cards: ['card-area2'] },
+      area3: { titulo: 'Área 3 · Estado y evidencia', cards: ['card-area3'] }
+    };
+    let pasoActual = 0;
+    const pasosDelFlujo = () => document.getElementById('chk-mode').value === 'express' ? ['antecedentes', 'check', 'area2', 'area3'] : ['equipo', 'area2', 'area3'];
+    function irAPaso(i) {
+      const pasos = pasosDelFlujo();
+      pasoActual = Math.max(0, Math.min(i, pasos.length - 1));
+      const actual = pasos[pasoActual];
+      const visibles = PASOS[actual].cards;
+      ['form-qr-scanner-card', 'card-area1', 'card-tpl', 'card-area2', 'card-area3'].forEach(id => {
+        const el = document.getElementById(id); if (!el) return;
+        if (!visibles.includes(id)) { el.classList.add('hidden'); return; }
+        // En el paso de equipo, los datos y la lista de checklists aparecen cuando se encuentra el equipo
+        if (actual === 'equipo' && id !== 'form-qr-scanner-card' && !document.getElementById('select-equipment').value) el.classList.add('hidden');
+        else el.classList.remove('hidden');
+      });
+      document.getElementById('paso-indicador').innerText = `Paso ${pasoActual + 1} de ${pasos.length}`;
+      document.getElementById('paso-titulo').innerText = PASOS[actual].titulo;
+      document.getElementById('paso-barra').innerHTML = pasos.map((_, k) => `<span class="h-1.5 flex-1 rounded-full ${k <= pasoActual ? 'bg-c3-action' : 'bg-c3-border'}"></span>`).join('');
+      const ultimo = pasoActual === pasos.length - 1;
+      document.getElementById('btn-paso-siguiente').classList.toggle('hidden', ultimo);
+      document.getElementById('btn-submit-checklist').classList.toggle('hidden', !ultimo);
+      document.getElementById('btn-volver-txt').innerText = pasoActual === 0 ? 'Salir' : 'Atrás';
+      if (actual !== 'equipo') stopCameraQRScanner();
+      if (actual === 'area3') actualizarAvisoFirma();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function validarPaso(actual) {
+      if (actual === 'equipo') {
+        if (!document.getElementById('select-equipment').value) { showMobToast('Escanea o escribe el código de un equipo', 'warning'); document.getElementById('input-qr-code').focus(); return false; }
+        if (!document.getElementById('select-template').value) { showMobToast('Elige el checklist que vas a aplicar', 'warning'); return false; }
+      }
+      if (actual === 'antecedentes') {
+        const faltan = ['exp-razon', 'exp-direccion', 'exp-ubicacion', 'exp-tipo'].filter(id => !document.getElementById(id).value.trim());
+        if (faltan.length) { showMobToast('Completa todos los datos obligatorios del cliente', 'warning'); document.getElementById(faltan[0]).focus(); return false; }
+      }
+      if (actual === 'check' && !document.getElementById('select-template').value) { showMobToast('Elige el checklist que vas a aplicar', 'warning'); return false; }
+      if (actual === 'area2' && !validarArea2(true)) return false;
+      return true;
+    }
+    function pasoSiguiente() {
+      const pasos = pasosDelFlujo();
+      if (!validarPaso(pasos[pasoActual])) return;
+      irAPaso(pasoActual + 1);
+    }
+    function pasoAnterior() {
+      if (pasoActual === 0) { cancelChecklistForm(); return; }
+      irAPaso(pasoActual - 1);
+    }
+    function mostrarEquipo(encontrado, mensaje) {
+      if (!encontrado) document.getElementById('select-equipment').value = '';
+      const msg = document.getElementById('equipo-msg');
+      if (msg) {
+        msg.innerText = encontrado ? '' : (mensaje || 'Escanea la etiqueta QR o escribe el código del equipo.');
+        msg.className = `text-[13px] ${mensaje ? 'text-c3-errfg font-medium' : 'text-c3-text2'}`;
+        msg.classList.toggle('hidden', !!encontrado);
+      }
+      if (document.getElementById('chk-mode').value === 'qr' && pasosDelFlujo()[pasoActual] === 'equipo') {
+        ['card-area1', 'card-tpl'].forEach(id => document.getElementById(id)?.classList.toggle('hidden', !encontrado));
+      }
+    }
+    // Lista de checklists como tarjetas grandes (más fácil de tocar que un desplegable)
+    function renderTplCards() {
+      const sel = document.getElementById('select-template');
+      const opts = Array.from(sel.options).filter(o => o.value);
+      const cont = document.getElementById('tpl-cards');
+      if (!opts.length) { cont.innerHTML = '<p class="p-3 bg-c3-bg rounded-xl text-sm text-c3-text2">Este equipo no tiene checklists asignados en la plataforma C3.</p>'; return; }
+      cont.innerHTML = opts.map(o => {
+        const tpl = appState.plantillas.find(p => p.name === o.value) || {};
+        const on = sel.value === o.value;
+        const n = (tpl.questions || []).length;
+        return `<button type="button" role="radio" aria-checked="${on}" onclick="elegirChecklist(this.dataset.v)" data-v="${esc(o.value)}"
+            class="w-full text-left p-3.5 rounded-xl border-[1.5px] flex items-center gap-3 ${on ? 'border-c3-action bg-c3-soft' : 'border-c3-border bg-c3-surface active:bg-c3-bg'}">
+            <span class="w-5 h-5 rounded-full border-2 shrink-0 flex items-center justify-center ${on ? 'border-c3-action' : 'border-c3-text2/50'}">${on ? '<span class="w-2.5 h-2.5 rounded-full bg-c3-action"></span>' : ''}</span>
+            <span class="min-w-0 flex-1"><span class="block text-[15px] font-semibold leading-snug">${esc(o.value)}</span>
+            <span class="block text-xs text-c3-text2 mt-0.5">${esc(tpl.classification || '')}${n ? ` · ${n} ítem${n === 1 ? '' : 's'}` : ''}</span></span>
+          </button>`;
+      }).join('');
+    }
+    function elegirChecklist(nombre) {
+      const sel = document.getElementById('select-template');
+      if (sel.value === nombre) return;
+      sel.value = nombre;
+      renderArea2DynamicQuestions();
+      renderTplCards();
     }
 
     function cancelChecklistForm() {
@@ -1244,17 +1371,19 @@
       const clean = rawVal.trim().toUpperCase();
       const found = appState.equipos.find(e => String(e.code).toUpperCase() === clean);
       if (found) {
-        document.getElementById('select-equipment').value = found.code;
         onEquipmentSelected(found.code);
         if (fromScanner) showMobToast(`Equipo detectado: ${found.code} (${found.marca})`, 'success');
-      } else if (fromScanner) {
-        showMobToast(`El código "${clean}" no está en el catálogo del teléfono.`, 'warning');
+      } else {
+        mostrarEquipo(false, clean.length >= 4 ? `El código "${clean}" no está en tu catálogo. Revisa el código o toca Sincronizar.` : null);
+        if (fromScanner) showMobToast(`El código "${clean}" no está en el catálogo del teléfono.`, 'warning');
       }
     }
 
     function onEquipmentSelected(code, preselectTpl = null, existingWorkItems = null) {
       const eq = appState.equipos.find(e => e.code === code);
       if (!eq) return;
+      document.getElementById('select-equipment').value = eq.code;
+      mostrarEquipo(true);
       const codeInput = document.getElementById('input-qr-code');
       if (codeInput.value.trim().toUpperCase() !== String(code).toUpperCase()) codeInput.value = code;
       const cli = appState.clientes.find(c => c.razonSocial === eq.cliente);
@@ -1270,14 +1399,13 @@
 
       const assigned = eq.checklistsAsignados || [];
       const tplSel = document.getElementById('select-template');
-      tplSel.innerHTML = assigned.length === 0
-        ? '<option value="">(Sin checklists asignados a este equipo)</option>'
-        : assigned.map(name => {
+      tplSel.innerHTML = '<option value=""></option>' + assigned.map(name => {
             const tplObj = appState.plantillas.find(p => p.name === name);
             return `<option value="${esc(name)}">${esc(name)} [${esc(tplObj?.classification || 'Preventivo')}]</option>`;
           }).join('');
-      if (preselectTpl && assigned.includes(preselectTpl)) tplSel.value = preselectTpl;
+      tplSel.value = (preselectTpl && assigned.includes(preselectTpl)) ? preselectTpl : (assigned.length === 1 ? assigned[0] : '');
       renderArea2DynamicQuestions(existingWorkItems);
+      renderTplCards();
     }
 
     function renderArea2DynamicQuestions(existingWorkItems = null) {
@@ -1324,7 +1452,7 @@
           return `
             <div class="mob-q-item p-3.5 border border-c3-border rounded-xl space-y-2.5" ${attrs}>
               ${head}
-              <textarea maxlength="500" rows="2" oninput="this.nextElementSibling.innerText = this.value.length + ' / 500'" placeholder="Respuesta (máx. 500 caracteres)…" class="mob-q-text-val w-full p-3 bg-white border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">${esc(val)}</textarea>
+              <textarea maxlength="500" rows="2" oninput="this.nextElementSibling.innerText = this.value.length + ' / 500'" placeholder="Respuesta (máx. 500 caracteres)…" class="mob-q-text-val w-full p-3 bg-c3-surface border border-c3-border rounded-xl text-base text-c3-text placeholder:text-c3-text2/60 focus:outline-none focus:border-c3-action focus:ring-1 focus:ring-c3-action">${esc(val)}</textarea>
               <div class="text-right text-xs font-mono text-c3-text2">${val.length} / 500</div>
               ${photoBlock}
             </div>`;
@@ -1338,7 +1466,7 @@
             ${head}
             <div class="flex flex-wrap gap-2" role="radiogroup">
               ${alts.map(alt => `
-                <label class="inline-flex items-center gap-2 min-h-11 px-3.5 rounded-xl border border-c3-border bg-white text-sm font-medium text-c3-text cursor-pointer has-[:checked]:border-c3-action has-[:checked]:bg-c3-soft has-[:checked]:text-c3-action has-[:checked]:font-semibold">
+                <label class="inline-flex items-center gap-2 min-h-11 px-3.5 rounded-xl border border-c3-border bg-c3-surface text-sm font-medium text-c3-text cursor-pointer has-[:checked]:border-c3-action has-[:checked]:bg-c3-soft has-[:checked]:text-c3-action has-[:checked]:font-semibold">
                   <input type="radio" name="q-radio-${esc(q.id)}-${idx}" value="${esc(alt)}" ${chosen === alt ? 'checked' : ''} onchange="clearQuestionError(this)" class="w-4 h-4 accent-c3-action">
                   <span>${esc(alt)}</span>
                 </label>`).join('')}
@@ -1474,7 +1602,7 @@
       return `
         <div class="relative aspect-square rounded-lg overflow-hidden border border-c3-border bg-c3-bg flex items-center justify-center">
           ${inner}
-          <button type="button" onclick="removeDraftPhoto('${esc(p.id)}')" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-c3-text/70 text-white text-xs flex items-center justify-center" aria-label="Quitar foto"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="removeDraftPhoto('${esc(p.id)}')" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 text-white text-xs flex items-center justify-center" aria-label="Quitar foto"><i class="fa-solid fa-xmark"></i></button>
         </div>`;
     }
 
@@ -1537,6 +1665,8 @@
         return;
       }
       document.getElementById('sig-name-input').value = '';
+      const rolDef = tieneFirmaCliente() ? 'Técnico' : 'Cliente';
+      document.querySelectorAll('input[name="sig-rol"]').forEach(r => { r.checked = r.value === rolDef; });
       openModal('modal-signature');
       // Ajusta la resolución del lienzo a la pantalla para que la firma no salga borrosa.
       const canvas = document.getElementById('sig-canvas');
@@ -1565,17 +1695,19 @@
       const ctx = out.getContext('2d');
       ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, out.width, out.height);
       ctx.drawImage(canvas, 0, 0);
-      appState.draftSignatures.push({ name, dataUrl: out.toDataURL('image/png') });
+      const rol = document.querySelector('input[name="sig-rol"]:checked')?.value || 'Cliente';
+      appState.draftSignatures.push({ name, rol, dataUrl: out.toDataURL('image/png') });
       renderDraftSignaturesList();
       closeModal('modal-signature');
       showMobToast(`Firma de ${name} agregada`);
     }
 
     function renderDraftSignaturesList() {
+      setTimeout(actualizarAvisoFirma, 0);
       document.getElementById('signatures-counter').innerText = appState.draftSignatures.length;
       document.getElementById('signatures-list').innerHTML = appState.draftSignatures.map((s, idx) => `
         <div class="flex items-center justify-between gap-2 pl-3.5 pr-1 min-h-11 border border-c3-border rounded-xl text-sm">
-          <span class="font-medium truncate"><i class="fa-solid fa-pen-nib text-c3-text2 mr-2"></i>${esc(s.name)}</span>
+          <span class="min-w-0 flex items-center gap-2"><i class="fa-solid fa-pen-nib text-c3-text2"></i>${s.rol === 'Cliente' ? '<span class="shrink-0 px-2 py-0.5 rounded-full bg-c3-soft text-c3-action text-[11px] font-bold">Cliente</span>' : ''}<span class="font-medium truncate">${esc(s.name)}</span></span>
           <button type="button" onclick="removeDraftSignature(${idx})" class="min-h-11 px-3 text-c3-errfg font-bold text-sm">Quitar</button>
         </div>`).join('');
     }
@@ -1613,6 +1745,19 @@
         return;
       }
 
+      const workItems = validarArea2(true);
+      if (!workItems) { irAPaso(pasosDelFlujo().indexOf('area2')); return; }
+      if (!validarArea3()) return;
+
+      const tplObj = appState.plantillas.find(p => p.name === checklistName);
+      const equipCode = isExpress ? 'EXPRESS' : document.getElementById('select-equipment').value;
+      const chkId = editingId || newChecklistId(isExpress);
+      return guardarChecklistFinal({ btn, mode, editingId, checklistName, condicion, operatividad, obs, isExpress, expressData, workItems, tplObj, equipCode, chkId });
+    }
+
+    // ---------- Validación del Área 2 (ítems del checklist y observaciones) ----------
+    function validarArea2(avisar) {
+      const obs = document.getElementById('input-obs-generales').value.trim();
       // Validación pregunta por pregunta: respuesta elegida y foto propia si es obligatoria.
       const qBlocks = Array.from(document.querySelectorAll('#area2-questions-container .mob-q-item'));
       qBlocks.forEach(b => clearQuestionError(b));
@@ -1646,16 +1791,44 @@
       });
 
       if (firstInvalid) {
-        firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        showMobToast('Hay ítems del Área 2 sin completar', 'warning');
-        return;
+        if (avisar) { firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' }); showMobToast('Hay ítems del Área 2 sin completar', 'warning'); }
+        return null;
       }
-      if (!obs) { showMobToast('Escribe las observaciones técnicas generales', 'warning'); document.getElementById('input-obs-generales').focus(); return; }
-      if (!condicion || !operatividad) { showMobToast('Indica el estado y la operatividad del equipo', 'warning'); document.getElementById('select-condition').focus(); return; }
+      if (!obs) { if (avisar) { showMobToast('Escribe las observaciones técnicas generales', 'warning'); document.getElementById('input-obs-generales').focus(); } return null; }
+      return workItems;
+    }
 
-      const tplObj = appState.plantillas.find(p => p.name === checklistName);
-      const equipCode = isExpress ? 'EXPRESS' : document.getElementById('select-equipment').value;
-      const chkId = editingId || newChecklistId(isExpress);
+    // ---------- Validación del Área 3 (estado, operatividad y firma del cliente) ----------
+    function requiereFirmaCliente() {
+      const tpl = appState.plantillas.find(p => p.name === document.getElementById('select-template').value);
+      return /emerg|correct|instal|repar/i.test(`${tpl?.classification || ''} ${tpl?.name || ''}`);
+    }
+    function tieneFirmaCliente() { return appState.draftSignatures.some(s => s.rol === 'Cliente'); }
+    function actualizarAvisoFirma() {
+      const av = document.getElementById('firma-cliente-aviso'); if (!av) return;
+      const tpl = appState.plantillas.find(p => p.name === document.getElementById('select-template').value);
+      const req = requiereFirmaCliente();
+      av.classList.toggle('hidden', !req);
+      if (req) {
+        const ok = tieneFirmaCliente();
+        av.className = `p-3 rounded-xl text-[13px] font-medium leading-snug ${ok ? 'bg-c3-okbg text-c3-okfg' : 'bg-c3-warnbg text-c3-warnfg'}`;
+        av.querySelector('span').innerText = ok ? 'Firma del cliente registrada.'
+          : `Trabajo de ${tpl?.classification || 'este tipo'}: es obligatoria la firma del cliente que recibe el trabajo.`;
+      }
+    }
+    function validarArea3() {
+      const condicion = document.getElementById('select-condition').value;
+      const operatividad = document.getElementById('select-operativity').value;
+      if (!condicion || !operatividad) { showMobToast('Indica el estado y la operatividad del equipo', 'warning'); document.getElementById('select-condition').focus(); return false; }
+      if (requiereFirmaCliente() && !tieneFirmaCliente()) {
+        showMobToast('Falta la firma del cliente que recibe el trabajo', 'warning');
+        document.getElementById('firma-cliente-aviso').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return false;
+      }
+      return true;
+    }
+
+    async function guardarChecklistFinal({ btn, mode, editingId, checklistName, condicion, operatividad, obs, isExpress, expressData, workItems, tplObj, equipCode, chkId }) {
 
       const payloadObj = {
         id: chkId,
@@ -1850,14 +2023,14 @@
         return {
           ...record,
           photos: record.photos.map(p => p.dataUrl || p.url || ''),
-          signatures: record.signatures.map(s => ({ name: s.name, dataUrl: s.dataUrl || s.url || '' })),
+          signatures: record.signatures.map(s => ({ name: s.name, rol: s.rol || '', dataUrl: s.dataUrl || s.url || '' })),
           evidenceFormat: 'base64'
         };
       }
       return {
         ...record,
         photos: record.photos.map(p => ({ fileId: p.fileId || '', url: p.url || '', question: p.question || '' })),
-        signatures: record.signatures.map(s => ({ name: s.name, fileId: s.fileId || '', url: s.url || '' })),
+        signatures: record.signatures.map(s => ({ name: s.name, rol: s.rol || '', fileId: s.fileId || '', url: s.url || '' })),
         evidenceFormat: 'drive'
       };
     }
@@ -2001,7 +2174,7 @@
       document.getElementById('hist-contador').innerText = `${list.length} informe${list.length === 1 ? '' : 's'}`;
 
       if (list.length === 0) {
-        container.innerHTML = '<div class="p-8 text-center bg-white border border-c3-border rounded-xl text-sm text-c3-text2">No hay informes con estos filtros.</div>';
+        container.innerHTML = '<div class="p-8 text-center bg-c3-surface border border-c3-border rounded-xl text-sm text-c3-text2">No hay informes con estos filtros.</div>';
         return;
       }
 
@@ -2012,7 +2185,7 @@
         const nPhotos = (c.photos || []).length;
         const l = datosLugar(c);
         return `
-          <div class="bg-white border border-c3-border rounded-xl p-4 space-y-2">
+          <div class="bg-c3-surface border border-c3-border rounded-xl p-4 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <span class="font-mono text-xs text-c3-text2 truncate">${esc(c.id)} · ${esc(c.isExpress ? 'Express' : c.equipCode)}</span>
               <div class="flex items-center gap-1.5 shrink-0">
@@ -2029,8 +2202,8 @@
               </div>` : ''}
             <div class="flex gap-2 pt-1">
               ${isRej ? `<button type="button" onclick="editRejectedReport('${esc(c.id)}')" class="flex-1 h-11 bg-c3-action active:bg-c3-pressed text-white font-bold text-sm rounded-xl"><i class="fa-solid fa-pen-to-square mr-1.5"></i>Corregir</button>` : ''}
-              <button type="button" onclick="openReport3AreasPreview('${esc(c.id)}')" class="flex-1 h-11 border-[1.5px] border-c3-action text-c3-action bg-white font-bold text-sm rounded-xl"><i class="fa-solid fa-eye mr-1.5"></i>Ver</button>
-              <button type="button" onclick="descargarInformePDF('${esc(c.id)}')" class="flex-1 h-11 border-[1.5px] border-c3-action text-c3-action bg-white font-bold text-sm rounded-xl"><i class="fa-solid fa-file-pdf mr-1.5"></i>PDF</button>
+              <button type="button" onclick="openReport3AreasPreview('${esc(c.id)}')" class="flex-1 h-11 border-[1.5px] border-c3-action text-c3-action bg-c3-surface font-bold text-sm rounded-xl"><i class="fa-solid fa-eye mr-1.5"></i>Ver</button>
+              <button type="button" onclick="descargarInformePDF('${esc(c.id)}')" class="flex-1 h-11 border-[1.5px] border-c3-action text-c3-action bg-c3-surface font-bold text-sm rounded-xl"><i class="fa-solid fa-file-pdf mr-1.5"></i>PDF</button>
             </div>
           </div>`;
       }).join('');
@@ -2186,13 +2359,13 @@
       const t3 = t2.filter(x => !prevF.zona || x.eq.zona === prevF.zona);
       const hechos = t3.filter(x => x.hecho).length;
       document.getElementById('prev-resumen').innerHTML = [['Programados', t3.length, 'text-c3-text'], ['Pendientes', t3.length - hechos, 'text-c3-warnfg'], ['Realizados', hechos, 'text-c3-okfg']]
-        .map(([t, n, c]) => `<div class="bg-white border border-c3-border rounded-xl p-3 text-center"><div class="text-xl font-bold ${c}">${n}</div><div class="text-[11px] text-c3-text2">${t}</div></div>`).join('');
+        .map(([t, n, c]) => `<div class="bg-c3-surface border border-c3-border rounded-xl p-3 text-center"><div class="text-xl font-bold ${c}">${n}</div><div class="text-[11px] text-c3-text2">${t}</div></div>`).join('');
       document.querySelectorAll('[data-prev-est]').forEach(b => { const on = b.dataset.prevEst === prevF.estado; b.classList.toggle('bg-c3-action', on); b.classList.toggle('text-white', on); b.classList.toggle('text-c3-text2', !on); b.setAttribute('aria-selected', on); });
       const lista = t3.filter(x => prevF.estado === 'todos' || (prevF.estado === 'hecho' ? x.hecho : !x.hecho))
         .sort((a, b) => (a.eq.cliente + a.eq.ubicacion + a.eq.zona + a.eq.code).localeCompare(b.eq.cliente + b.eq.ubicacion + b.eq.zona + b.eq.code, 'es'));
       const cont = document.getElementById('prev-lista');
-      if (!appState.ganttPreventivos.length) { cont.innerHTML = '<div class="p-8 text-center bg-white border border-c3-border rounded-xl text-sm text-c3-text2">Aún no hay Carta Gantt preventiva. Toca "Sincronizar" para traerla desde la plataforma C3.</div>'; return; }
-      if (!lista.length) { cont.innerHTML = `<div class="p-8 text-center bg-white border border-c3-border rounded-xl text-sm text-c3-text2">${prevF.estado === 'pend' && t3.length ? 'Todos los preventivos de este mes están realizados.' : 'No hay equipos programados con estos filtros.'}</div>`; return; }
+      if (!appState.ganttPreventivos.length) { cont.innerHTML = '<div class="p-8 text-center bg-c3-surface border border-c3-border rounded-xl text-sm text-c3-text2">Aún no hay Carta Gantt preventiva. Toca "Sincronizar" para traerla desde la plataforma C3.</div>'; return; }
+      if (!lista.length) { cont.innerHTML = `<div class="p-8 text-center bg-c3-surface border border-c3-border rounded-xl text-sm text-c3-text2">${prevF.estado === 'pend' && t3.length ? 'Todos los preventivos de este mes están realizados.' : 'No hay equipos programados con estos filtros.'}</div>`; return; }
       let grupo = '';
       cont.innerHTML = lista.map(x => {
         const g = `${x.eq.cliente} · ${x.eq.ubicacion}`;
@@ -2200,7 +2373,7 @@
         grupo = g;
         const h = x.hecho;
         return cab + `
-          <div class="bg-white border border-c3-border rounded-xl p-4 space-y-1.5">
+          <div class="bg-c3-surface border border-c3-border rounded-xl p-4 space-y-1.5">
             <div class="flex items-center justify-between gap-2">
               <span class="font-mono text-sm font-semibold">${esc(x.eq.code)}</span>
               ${h ? pill(h.visado === 'Aprobado' ? 'Realizado' : 'Realizado · en visado', 'ok', 'fa-circle-check') : pill('Pendiente', 'warn')}
@@ -2255,13 +2428,13 @@
     function renderOrdenesView() {
       const container = document.getElementById('ordenes-cards-list');
       if (appState.ganttCorrectivos.length === 0) {
-        container.innerHTML = '<div class="p-8 text-center bg-white border border-c3-border rounded-xl text-sm text-c3-text2">Sin órdenes puntuales asignadas.</div>';
+        container.innerHTML = '<div class="p-8 text-center bg-c3-surface border border-c3-border rounded-xl text-sm text-c3-text2">Sin órdenes puntuales asignadas.</div>';
         return;
       }
       container.innerHTML = appState.ganttCorrectivos.map(ord => {
         const isClosed = ord.estado === 'Cerrado';
         return `
-          <div class="bg-white border border-c3-border rounded-xl p-4 space-y-2">
+          <div class="bg-c3-surface border border-c3-border rounded-xl p-4 space-y-2">
             <div class="flex items-center justify-between gap-2">
               ${pill(ord.tipo, ord.tipo === 'Emergencia' ? 'err' : 'info')}
               <span class="font-mono text-xs text-c3-text2">${esc(ord.fechaHora)}</span>
@@ -2272,7 +2445,7 @@
             <div class="pt-1">
               ${isClosed
                 ? `<div class="flex items-center gap-2 text-sm text-c3-text2">${pill('Cerrado', 'ok', 'fa-circle-check')}Trabajo cerrado en terreno</div>`
-                : `<button type="button" onclick="closeOrderInMobile(${Number(ord.id)})" class="w-full h-11 border-[1.5px] border-c3-action text-c3-action bg-white font-bold text-sm rounded-xl"><i class="fa-solid fa-check-double mr-1.5"></i>Cerrar trabajo</button>`}
+                : `<button type="button" onclick="closeOrderInMobile(${Number(ord.id)})" class="w-full h-11 border-[1.5px] border-c3-action text-c3-action bg-c3-surface font-bold text-sm rounded-xl"><i class="fa-solid fa-check-double mr-1.5"></i>Cerrar trabajo</button>`}
             </div>
           </div>`;
       }).join('');
