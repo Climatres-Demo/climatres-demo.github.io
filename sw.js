@@ -2,7 +2,7 @@
  * Guarda la app completa en el teléfono para que abra sin señal.
  * Al publicar cambios, sube el número de CACHE_VERSION para que los teléfonos se actualicen.
  */
-const CACHE_VERSION = 'c3-terreno-demo-v5';
+const CACHE_VERSION = 'c3-terreno-demo-v6';
 const PRECACHE = [
     './',
     './apple-touch-icon.png',

@@ -190,6 +190,19 @@
           <i class="fa-solid fa-chevron-right text-c3-text2"></i>
         </button>
 
+        <!-- OPCIÓN 3: INFORMES EN CURSO (borradores guardados en el teléfono) -->
+        <button type="button" onclick="abrirBorradores()" class="w-full text-left p-4 bg-c3-surface border border-c3-border rounded-xl flex items-center gap-3.5 active:bg-c3-bg">
+          <div class="relative w-12 h-12 rounded-xl bg-c3-soft text-c3-action flex items-center justify-center text-xl shrink-0">
+            <i class="fa-solid fa-file-pen"></i>
+            <span id="home-borradores-badge" class="hidden absolute -top-2 -right-2 min-w-[24px] h-6 px-1.5 rounded-full bg-c3-err text-white text-xs font-bold flex items-center justify-center border-2 border-c3-surface">0</span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h4 class="text-[15px] font-semibold leading-tight">Informes en curso</h4>
+            <p id="home-borradores-txt" class="mt-0.5 text-[13px] text-c3-text2 leading-snug">No tienes informes sin terminar.</p>
+          </div>
+          <i class="fa-solid fa-chevron-right text-c3-text2"></i>
+        </button>
+
       </section>
 
       <!-- =================================================================== -->
@@ -483,8 +496,9 @@
     <!-- NAVEGACIÓN INFERIOR -->
     <nav class="fixed bottom-0 inset-x-0 z-30 bg-c3-surface border-t border-c3-border max-w-lg mx-auto safe-bottom-bar">
       <div class="grid grid-cols-4 text-[11px]">
-        <button id="bnav-inicio" onclick="switchMobileTab('inicio')" class="min-h-14 py-2 flex flex-col items-center justify-center gap-1 text-c3-action font-bold">
+        <button id="bnav-inicio" onclick="switchMobileTab('inicio')" class="relative min-h-14 py-2 flex flex-col items-center justify-center gap-1 text-c3-action font-bold">
           <i class="fa-solid fa-house text-base"></i><span>Inicio</span>
+          <span id="bnav-borr-badge" class="hidden absolute top-1 right-[24%] min-w-[18px] h-[18px] px-1 rounded-full bg-c3-err text-white text-[10px] font-bold flex items-center justify-center">0</span>
         </button>
         <button id="bnav-preventivo" onclick="switchMobileTab('preventivo')" class="relative min-h-14 py-2 flex flex-col items-center justify-center gap-1 text-c3-text2 font-medium">
           <i class="fa-solid fa-calendar-check text-base"></i><span>Preventivo</span>
@@ -549,6 +563,36 @@
   <!-- ===================================================================== -->
   <!-- HOJA: MI CUENTA (reemplaza la pestaña Nube)                            -->
   <!-- ===================================================================== -->
+  <!-- MODAL: INFORMES EN CURSO -->
+  <div id="modal-borradores" class="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center sm:p-4 hidden" onclick="if(event.target===this)closeModal('modal-borradores')">
+    <div class="bg-c3-bg rounded-t-2xl sm:rounded-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
+      <div class="sticky top-0 z-10 bg-c3-surface px-5 py-4 border-b border-c3-border flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">Informes en curso</h3>
+          <p class="text-xs text-c3-text2">Guardados solo en este teléfono, cifrados. No se envían hasta terminarlos.</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-borradores')" class="w-11 h-11 text-c3-text2 text-lg shrink-0" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="borradores-lista" class="p-4 space-y-3 safe-bottom-bar"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: SALIR DE UN INFORME SIN TERMINAR -->
+  <div id="modal-salir-borrador" class="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center sm:p-4 hidden" onclick="if(event.target===this)closeModal('modal-salir-borrador')">
+    <div class="bg-c3-surface rounded-t-2xl sm:rounded-xl max-w-md w-full p-5 space-y-3 safe-bottom-bar">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-full bg-c3-warnbg text-c3-warnfg flex items-center justify-center shrink-0"><i class="fa-solid fa-file-pen"></i></div>
+        <div>
+          <h3 class="text-base font-bold">Este informe no está terminado</h3>
+          <p class="text-[13px] text-c3-text2 leading-snug">Puedes dejarlo en "Informes en curso" y continuarlo después, o descartarlo.</p>
+        </div>
+      </div>
+      <button type="button" onclick="salirGuardandoBorrador()" class="w-full h-12 bg-c3-action active:bg-c3-pressed text-white font-bold text-sm rounded-xl"><i class="fa-solid fa-floppy-disk mr-1.5"></i>Guardar en Informes en curso</button>
+      <button type="button" onclick="salirDescartandoBorrador()" class="w-full h-12 border border-c3-border bg-c3-surface text-c3-errfg font-bold text-sm rounded-xl"><i class="fa-solid fa-trash-can mr-1.5"></i>Descartar este informe</button>
+      <button type="button" onclick="closeModal('modal-salir-borrador')" class="w-full h-11 text-c3-text2 font-semibold text-sm">Seguir llenando</button>
+    </div>
+  </div>
+
   <div id="modal-cuenta" class="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center sm:p-4 hidden" onclick="if(event.target===this)closeModal('modal-cuenta')">
     <div class="bg-c3-bg rounded-t-2xl sm:rounded-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
       <div class="sticky top-0 bg-c3-surface px-5 py-4 border-b border-c3-border flex items-center justify-between">
@@ -749,6 +793,15 @@
         }
       },
 
+      async del(key) {
+        await this.init();
+        return new Promise(resolve => {
+          const tx = this.db.transaction('kv_store', 'readwrite');
+          tx.objectStore('kv_store').delete(key);
+          tx.oncomplete = () => resolve(true); tx.onerror = () => resolve(false);
+        });
+      },
+
       async set(key, value) {
         await this.init();
         if (!this.key) return this._rawPut(key, value);
@@ -796,6 +849,7 @@
       ganttPreventivos: [],   // Carta Gantt preventiva (planes por cliente y ubicación)
       preventivosHechos: [],  // preventivos del año ejecutados por cualquier técnico
       outboxQueue: [],
+      borradores: [],       // índice de informes en curso: [{ id, owner, equipCode, checklistName, paso, ... }]
       draftPhotos: [],      // [{ id, dataUrl?, fileId?, url?, qkey, question }]
       draftSignatures: []   // [{ name, dataUrl?, fileId?, url? }]
     };
@@ -849,6 +903,8 @@
           appState.preventivosHechos = savedCatalog.preventivosHechos || [];
         }
         appState.outboxQueue = Array.isArray(savedOutbox) ? savedOutbox : [];
+        const savedBorr = await C3OfflineDB.get('c3_borradores_idx', []);
+        appState.borradores = Array.isArray(savedBorr) ? savedBorr : [];
         mergePendingIntoCatalog();
 
         // Migración: vuelve a guardar todo cifrado y sin contraseñas (por si había datos antiguos en texto plano).
@@ -881,6 +937,13 @@
       // Sincronización automática con la plataforma C3: cada 15 min y al volver a la app.
       const canSync = () => appState.currentUser && appState.gasUrl && navigator.onLine && !document.hidden;
       setInterval(() => { if (canSync()) syncAllPendingWithServer(true); }, 15 * 60 * 1000);
+      // Informes en curso: cada cambio se guarda; al minimizar o cerrar la app, de inmediato.
+      const formChk = document.getElementById('checklist-form');
+      formChk.addEventListener('input', programarBorrador);
+      formChk.addEventListener('change', programarBorrador);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) guardarBorradorAhora(); });
+      window.addEventListener('pagehide', () => guardarBorradorAhora());
+
       document.addEventListener('visibilitychange', () => {
         if (!canSync()) return;
         const last = appState.lastCatalogSync ? Date.parse(appState.lastCatalogSync) : 0;
@@ -1085,6 +1148,8 @@
     }
 
     async function handleMobileLogout() {
+      soltarBorradorActual();
+      await colaBorradores;
       await stopCameraQRScanner();
       appState.currentUser = null;
       await C3OfflineDB.set('c3_current_user', null);
@@ -1098,6 +1163,7 @@
     // =========================================================================
     function switchMobileTab(tab) {
       stopCameraQRScanner();
+      if (tab !== 'checklist' && borradorActivo && soltarBorradorActual()) showMobToast('Quedó guardado en "Informes en curso"', 'info');
       ['inicio', 'checklist', 'preventivo', 'historial', 'ordenes'].forEach(v =>
         document.getElementById(`tab-view-${v}`)?.classList.add('hidden'));
       document.getElementById(`tab-view-${tab}`)?.classList.remove('hidden');
@@ -1132,6 +1198,14 @@
       document.getElementById('home-outbox-count').innerText = outboxCount;
       document.getElementById('top-outbox-badge').innerText = outboxCount > 0 ? `Sincronizar (${outboxCount})` : 'Sincronizar';
 
+      const nBor = misBorradores().length;
+      const hb = document.getElementById('home-borradores-badge');
+      if (hb) { hb.classList.toggle('hidden', nBor === 0); hb.innerText = nBor > 99 ? '99+' : nBor; }
+      const ht = document.getElementById('home-borradores-txt');
+      if (ht) ht.innerText = nBor === 0 ? 'No tienes informes sin terminar.' : (nBor === 1 ? '1 informe sin terminar. Tócalo para continuarlo.' : `${nBor} informes sin terminar. Toca para continuarlos.`);
+      const bb = document.getElementById('bnav-borr-badge');
+      if (bb) { bb.classList.toggle('hidden', nBor === 0); bb.innerText = nBor > 99 ? '99+' : nBor; }
+
       const ordBadge = document.getElementById('bnav-ord-badge');
       ordBadge.classList.toggle('hidden', openOrdersCount === 0);
       ordBadge.innerText = openOrdersCount;
@@ -1159,13 +1233,19 @@
       return (arr || []).map(s => ({ ...s }));
     }
 
-    function startChecklistFlow(mode, editChk = null) {
+    function startChecklistFlow(mode, editChk = null, opts = {}) {
+      const bor = opts.borrador || null;
       switchMobileTab('checklist');
+      clearTimeout(borradorTimer);
+      borradorActivo = false;
+      restaurandoBorrador = true;
+      borradorActualId = bor ? bor.id : null;
+      borradorCreado = bor ? bor.creado : null;
       document.getElementById('chk-mode').value = mode;
       document.getElementById('chk-editing-id').value = editChk ? editChk.id : '';
 
       // Si el informe aún está en la bandeja, sus fotos completas están ahí.
-      const pending = editChk ? appState.outboxQueue.find(o => o.type === 'upsertChecklist' && o.record.id === editChk.id) : null;
+      const pending = (editChk && !bor) ? appState.outboxQueue.find(o => o.type === 'upsertChecklist' && o.record.id === editChk.id) : null;
       const src = pending ? pending.record : editChk;
       appState.draftPhotos = src ? normalizePhotos(src.photos).map(p => ({ ...p, qkey: null })) : [];
       appState.draftSignatures = src ? normalizeSignatures(src.signatures) : [];
@@ -1218,8 +1298,12 @@
       document.getElementById('select-condition').value = editChk ? (editChk.condicion || '') : '';
       document.getElementById('select-operativity').value = editChk ? (editChk.operatividad || '') : '';
       document.getElementById('input-obs-generales').value = editChk ? (editChk.obs || '') : '';
-      // Corrección de un informe devuelto: se abre directo en el Área 2.
-      irAPaso(editChk ? pasosDelFlujo().indexOf('area2') : 0);
+      // Borrador: vuelve al paso donde quedó. Corrección de un informe devuelto: directo al Área 2.
+      let paso = bor ? (bor.paso || 0) : (editChk ? pasosDelFlujo().indexOf('area2') : 0);
+      if (mode === 'qr' && !document.getElementById('select-equipment').value) paso = 0;
+      irAPaso(paso);
+      restaurandoBorrador = false;
+      borradorActivo = true;
     }
 
     // ---------- Pasos del checklist ----------
@@ -1255,6 +1339,7 @@
       document.getElementById('btn-volver-txt').innerText = pasoActual === 0 ? 'Salir' : 'Atrás';
       if (actual !== 'equipo') stopCameraQRScanner();
       if (actual === 'area3') actualizarAvisoFirma();
+      programarBorrador();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     function validarPaso(actual) {
@@ -1318,8 +1403,163 @@
     }
 
     function cancelChecklistForm() {
+      if (borradorActivo && borradorTieneContenido(leerBorradorDelFormulario())) { openModal('modal-salir-borrador'); return; }
       stopCameraQRScanner();
       switchMobileTab('inicio');
+    }
+    function salirGuardandoBorrador() {
+      closeModal('modal-salir-borrador');
+      switchMobileTab('inicio'); // al salir del checklist el borrador se guarda solo
+    }
+    function salirDescartandoBorrador() {
+      closeModal('modal-salir-borrador');
+      descartarBorradorActual();
+      switchMobileTab('inicio');
+      showMobToast('Informe descartado', 'info');
+    }
+
+    // ---------- Informes en curso (borradores) ----------
+    // Cada cambio del formulario se guarda cifrado en el teléfono (clave c3_borrador_<id>).
+    // Un técnico puede tener varios a la vez. Al enviar el informe, su borrador se borra.
+    let borradorActualId = null, borradorCreado = null, borradorActivo = false, restaurandoBorrador = false, borradorTimer = null;
+    let colaBorradores = Promise.resolve();
+    const encolarBorrador = fn => (colaBorradores = colaBorradores.then(fn).catch(e => console.warn('Borrador:', e)));
+    const duenoBorrador = () => String(appState.currentUser?.email || appState.currentUser?.nombre || '').toLowerCase();
+    function misBorradores() {
+      const d = duenoBorrador();
+      return (appState.borradores || []).filter(b => b.owner === d).sort((a, b) => String(b.actualizado).localeCompare(String(a.actualizado)));
+    }
+
+    function leerBorradorDelFormulario() {
+      const v = id => document.getElementById(id)?.value ?? '';
+      const mode = v('chk-mode');
+      const workItems = Array.from(document.querySelectorAll('#area2-questions-container .mob-q-item')).map(b => ({
+        questionId: b.dataset.qid || '', question: b.dataset.qtext, type: b.dataset.qtype,
+        answer: b.dataset.qtype === 'Texto descriptivo' ? (b.querySelector('.mob-q-text-val')?.value || '') : (b.querySelector('input[type="radio"]:checked')?.value || '')
+      }));
+      const rej = !document.getElementById('form-rejection-banner').classList.contains('hidden');
+      return {
+        owner: duenoBorrador(), mode, editingId: v('chk-editing-id'), paso: pasoActual, totalPasos: pasosDelFlujo().length,
+        equipCode: mode === 'qr' ? v('select-equipment') : '',
+        checklistName: v('select-template'),
+        expressData: mode === 'express' ? { razonSocial: v('exp-razon').trim(), direccion: v('exp-direccion').trim(), ubicacion: v('exp-ubicacion').trim(), tipoEquipo: v('exp-tipo').trim(), cantidadEquipos: parseInt(v('exp-cantidad'), 10) || 1 } : null,
+        workItems, condicion: v('select-condition'), operatividad: v('select-operativity'), obs: v('input-obs-generales'),
+        photos: appState.draftPhotos.map(({ qkey, ...p }) => ({ ...p })),
+        signatures: appState.draftSignatures.map(s => ({ ...s })),
+        rechazoMotivo: rej ? (document.getElementById('form-rejection-reason').innerText || '') : ''
+      };
+    }
+    function borradorTieneContenido(d) {
+      if (d.editingId) return true; // corrección de un informe devuelto
+      const e = d.expressData || {};
+      return !!(d.equipCode || d.checklistName || e.razonSocial || e.direccion || e.ubicacion || e.tipoEquipo || d.obs.trim() || d.condicion || d.operatividad ||
+        d.photos.length || d.signatures.length || d.workItems.some(w => String(w.answer).trim()));
+    }
+    function programarBorrador() {
+      if (!borradorActivo || restaurandoBorrador) return;
+      clearTimeout(borradorTimer);
+      borradorTimer = setTimeout(guardarBorradorAhora, 600);
+    }
+    // Lee el formulario en el momento y deja la escritura en cola (cifrada).
+    function guardarBorradorAhora() {
+      clearTimeout(borradorTimer); borradorTimer = null;
+      if (!borradorActivo || restaurandoBorrador || !appState.currentUser) return;
+      const d = leerBorradorDelFormulario();
+      if (!borradorActualId && !borradorTieneContenido(d)) return;
+      if (!borradorActualId) { borradorActualId = 'BOR-' + Date.now().toString(36).toUpperCase() + randomHex(2); borradorCreado = new Date().toISOString(); }
+      d.id = borradorActualId; d.creado = borradorCreado || new Date().toISOString(); d.actualizado = new Date().toISOString();
+      const eq = d.equipCode ? appState.equipos.find(x => x.code === d.equipCode) : null;
+      const resumen = {
+        id: d.id, owner: d.owner, mode: d.mode, editingId: d.editingId, equipCode: d.equipCode, checklistName: d.checklistName,
+        cliente: d.mode === 'express' ? (d.expressData?.razonSocial || '') : (eq?.cliente || ''),
+        lugar: d.mode === 'express' ? (d.expressData?.ubicacion || d.expressData?.direccion || '') : (eq ? [eq.ubicacion, eq.zona].filter(Boolean).join(' / ') : ''),
+        paso: d.paso, totalPasos: d.totalPasos, fotos: d.photos.length, firmas: d.signatures.length, creado: d.creado, actualizado: d.actualizado
+      };
+      appState.borradores = [resumen, ...(appState.borradores || []).filter(b => b.id !== d.id)];
+      refreshHomeBadgesAndCounts();
+      const indice = appState.borradores.slice();
+      encolarBorrador(async () => { await C3OfflineDB.set('c3_borrador_' + d.id, d); await C3OfflineDB.set('c3_borradores_idx', indice); });
+    }
+    function borrarBorrador(id) {
+      appState.borradores = (appState.borradores || []).filter(b => b.id !== id);
+      refreshHomeBadgesAndCounts();
+      const indice = appState.borradores.slice();
+      return encolarBorrador(async () => { await C3OfflineDB.del('c3_borrador_' + id); await C3OfflineDB.set('c3_borradores_idx', indice); });
+    }
+    function descartarBorradorActual() {
+      clearTimeout(borradorTimer); borradorTimer = null;
+      borradorActivo = false;
+      const id = borradorActualId; borradorActualId = null; borradorCreado = null;
+      return id ? borrarBorrador(id) : Promise.resolve();
+    }
+    // Al salir del checklist (otra pestaña, cerrar sesión): se guarda y se suelta.
+    function soltarBorradorActual() {
+      if (!borradorActivo) return false;
+      const habia = !!borradorActualId;
+      guardarBorradorAhora();
+      const guardado = !!borradorActualId;
+      borradorActivo = false; borradorActualId = null; borradorCreado = null;
+      return guardado && (habia || guardado);
+    }
+
+    function fechaBorrador(iso) {
+      const d = new Date(iso); if (isNaN(d)) return '';
+      const hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      const hoy = new Date(); const ayer = new Date(); ayer.setDate(hoy.getDate() - 1);
+      if (d.toDateString() === hoy.toDateString()) return 'hoy ' + hh;
+      if (d.toDateString() === ayer.toDateString()) return 'ayer ' + hh;
+      return String(d.getDate()).padStart(2, '0') + '-' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + hh;
+    }
+    function abrirBorradores() { renderBorradores(); openModal('modal-borradores'); }
+    function renderBorradores() {
+      const lista = misBorradores();
+      const cont = document.getElementById('borradores-lista');
+      if (!lista.length) {
+        cont.innerHTML = '<div class="p-6 text-center text-sm text-c3-text2"><i class="fa-solid fa-circle-check text-2xl text-c3-okfg mb-2 block"></i>No tienes informes sin terminar.</div>';
+        return;
+      }
+      cont.innerHTML = lista.map(b => {
+        const titulo = b.mode === 'express' ? (b.cliente || 'Cliente Express sin nombre') : [b.equipCode, b.cliente].filter(Boolean).join(' · ');
+        const chip = b.editingId ? pill('Corrección ' + b.editingId, 'err', 'fa-rotate-left') : (b.mode === 'express' ? pill('Express', 'neutral', 'fa-bolt') : pill('QR', 'info', 'fa-qrcode'));
+        return `
+          <div class="bg-c3-surface border border-c3-border rounded-xl p-3.5 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-[15px] font-semibold leading-tight">${esc(titulo || 'Informe sin equipo')}</p>
+                ${b.lugar ? `<p class="text-[13px] text-c3-text2 truncate">${esc(b.lugar)}</p>` : ''}
+              </div>
+              <div class="shrink-0">${chip}</div>
+            </div>
+            <p class="text-[13px] text-c3-text"><i class="fa-solid fa-clipboard-list text-c3-text2 mr-1.5"></i>${esc(b.checklistName || 'Checklist sin elegir')}</p>
+            <p class="text-xs text-c3-text2">Paso ${(b.paso || 0) + 1} de ${b.totalPasos || 3} · ${b.fotos} foto(s) · ${b.firmas} firma(s) · guardado ${esc(fechaBorrador(b.actualizado))}</p>
+            <div class="flex gap-2 pt-1">
+              <button type="button" onclick="continuarBorrador('${esc(b.id)}')" class="flex-1 h-11 bg-c3-action active:bg-c3-pressed text-white font-bold text-sm rounded-xl"><i class="fa-solid fa-play mr-1.5"></i>Continuar</button>
+              <button type="button" onclick="descartarBorrador('${esc(b.id)}', this)" class="h-11 px-4 border border-c3-border bg-c3-surface text-c3-errfg font-bold text-sm rounded-xl">Descartar</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+    async function continuarBorrador(id) {
+      const d = await C3OfflineDB.get('c3_borrador_' + id, null);
+      if (!d) { await borrarBorrador(id); renderBorradores(); showMobToast('No se encontró ese informe en el teléfono', 'warning'); return; }
+      closeModal('modal-borradores');
+      const comoInforme = {
+        id: d.editingId || '', isExpress: d.mode === 'express', equipCode: d.equipCode, checklistName: d.checklistName,
+        expressData: d.expressData, workItems: d.workItems, condicion: d.condicion, operatividad: d.operatividad, obs: d.obs,
+        photos: d.photos, signatures: d.signatures, visado: d.rechazoMotivo ? 'Rechazado' : '', rechazoMotivo: d.rechazoMotivo
+      };
+      startChecklistFlow(d.mode, comoInforme, { borrador: d });
+      if (d.mode === 'qr' && d.equipCode && !appState.equipos.some(e => e.code === d.equipCode)) showMobToast(`El equipo ${d.equipCode} ya no está en tu catálogo. Escanéalo de nuevo.`, 'warning');
+    }
+    function descartarBorrador(id, btn) {
+      if (btn && btn.dataset.confirmar !== '1') {
+        btn.dataset.confirmar = '1'; btn.innerText = '¿Seguro? Toca otra vez';
+        setTimeout(() => { if (btn.isConnected) { btn.dataset.confirmar = ''; btn.innerText = 'Descartar'; } }, 3500);
+        return;
+      }
+      borrarBorrador(id).then(renderBorradores);
+      renderBorradores();
+      showMobToast('Informe descartado', 'info');
     }
 
     async function toggleCameraQRScanner() {
@@ -1481,6 +1721,7 @@
       }).join('');
 
       remapQuestionPhotos();
+      programarBorrador();
     }
 
     // Asocia cada foto a su pregunta (por texto) en la plantilla actual.
@@ -1611,6 +1852,7 @@
     }
 
     function renderDraftPhotosGrid() {
+      programarBorrador();
       document.getElementById('photos-counter').innerText = appState.draftPhotos.length;
       document.getElementById('photos-grid').innerHTML = appState.draftPhotos.filter(p => !p.qkey).map(photoThumb).join('');
       document.querySelectorAll('.q-photo-grid').forEach(grid => {
@@ -1707,6 +1949,7 @@
     }
 
     function renderDraftSignaturesList() {
+      programarBorrador();
       setTimeout(actualizarAvisoFirma, 0);
       document.getElementById('signatures-counter').innerText = appState.draftSignatures.length;
       document.getElementById('signatures-list').innerHTML = appState.draftSignatures.map((s, idx) => `
@@ -1865,6 +2108,7 @@
         appState.outboxQueue.push({ type: 'upsertChecklist', record: payloadObj, createdAt: new Date().toISOString() });
 
         await saveCatalogAndOutboxToIndexedDB();
+        await descartarBorradorActual(); // el informe ya quedó guardado: se borra su borrador
         refreshHomeBadgesAndCounts();
         switchMobileTab('inicio');
 
@@ -2401,6 +2645,8 @@
     function editRejectedReport(chkId) {
       const chk = appState.checklistHistory.find(x => x.id === chkId);
       if (!chk) return;
+      const bor = misBorradores().find(b => b.editingId === chkId);
+      if (bor) { continuarBorrador(bor.id); return; }
       startChecklistFlow(chk.isExpress ? 'express' : 'qr', chk);
     }
 
